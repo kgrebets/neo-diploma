@@ -1,0 +1,73 @@
+<div class="page bk-container">
+  <div class="head">
+    <div class="head__title">
+      <h1 class="head__h1">Кошик</h1>
+      @if (cart.count() > 0) {
+        <span class="head__count">{{ countLabel() }}</span>
+      }
+    </div>
+    @if (cart.count() > 0) {
+      <button type="button" class="head__clear" (click)="clear()">Очистити кошик</button>
+    }
+  </div>
+
+  @if (cart.count() === 0) {
+    <div class="empty">
+      <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="#9CCBB0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="9" cy="20.5" r="1.3" />
+        <circle cx="18" cy="20.5" r="1.3" />
+        <path d="M2 3h3l2.4 11.6a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.5L21.5 7H6" />
+      </svg>
+      <h2 class="empty__title">У кошику поки порожньо</h2>
+      <p>Додайте товари — і ми підберемо, де купити їх найдешевше.</p>
+      <a class="bk-btn-primary" routerLink="/" fragment="categories">Обрати категорію</a>
+    </div>
+  } @else if (result(); as current) {
+    @if (groups().length > 0 && cheapest() && fewest() && plan()) {
+      <app-strategy-picker
+        [cheapest]="cheapest()!"
+        [fewest]="fewest()!"
+        [selected]="cart.strategy()"
+        (picked)="cart.selectStrategy($event)"
+      />
+
+      <div class="layout">
+        <div id="cart-groups" class="groups" [class.is-updating]="updating()" [attr.aria-busy]="updating()">
+          @for (group of groups(); track group.storeId; let first = $first) {
+            <app-store-group [group]="group" [items]="itemsById()" [highlight]="first" />
+          }
+        </div>
+        <app-cart-summary class="summary" [class.is-updating]="updating()" [plan]="plan()!" [maxTotal]="current.maxTotal" />
+      </div>
+    }
+
+    @if (unavailable().length > 0) {
+      <section class="unavailable" aria-labelledby="unavailable-title">
+        <h2 id="unavailable-title" class="unavailable__title">Немає в наявності</h2>
+        <p class="unavailable__text">Ці товари зараз не продає жоден із магазинів, тому їх не враховано в сумі.</p>
+        <ul class="unavailable__list">
+          @for (item of unavailable(); track item.productId) {
+            <li>
+              @if (item.name) {
+                <a [routerLink]="['/product', item.productId]">{{ item.name }}</a>
+              } @else {
+                <span>Товар більше не доступний</span>
+              }
+              <button type="button" class="unavailable__remove" (click)="removeUnavailable(item)">Видалити</button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  } @else if (optimization.error()) {
+    <div class="message" role="alert">
+      <p>Не вдалося розрахувати кошик. Перевірте, чи запущено API.</p>
+      <button type="button" class="bk-btn-ghost" (click)="optimization.reload()">Спробувати ще</button>
+    </div>
+  } @else {
+    <div class="loading" aria-busy="true" aria-label="Розраховуємо кошик">
+      <div class="loading__picker bk-skeleton"></div>
+      <div class="loading__group bk-skeleton"></div>
+    </div>
+  }
+</div>

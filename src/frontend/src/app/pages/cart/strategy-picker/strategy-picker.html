@@ -1,0 +1,48 @@
+<fieldset class="picker">
+  <legend class="picker__legend">Як купити вигідніше</legend>
+  <div class="picker__options">
+    <label class="option" [class.is-on]="selected() === 'minTotalPrice'">
+      <input
+        type="radio"
+        class="option__input"
+        name="cart-strategy"
+        value="minTotalPrice"
+        [checked]="selected() === 'minTotalPrice'"
+        (change)="picked.emit('minTotalPrice')"
+      />
+      <span class="option__radio" aria-hidden="true"></span>
+      <span class="option__body">
+        <span class="option__title">Мінімальна сума <span class="option__badge">Найвигідніше</span></span>
+        <span class="option__desc">Кожен товар — там, де він найдешевший</span>
+        <span class="option__sum">
+          <span class="option__total">{{ cheapest().total | uah }}</span>
+          <span class="option__note">{{ storesNote(cheapest()) }}</span>
+        </span>
+      </span>
+    </label>
+
+    <label class="option" [class.is-on]="selected() === 'minStores'">
+      <input
+        type="radio"
+        class="option__input"
+        name="cart-strategy"
+        value="minStores"
+        [checked]="selected() === 'minStores'"
+        (change)="picked.emit('minStores')"
+      />
+      <span class="option__radio" aria-hidden="true"></span>
+      <span class="option__body">
+        <span class="option__title">{{ fewestTitle() }}</span>
+        <span class="option__desc">{{ fewestDescription() }}</span>
+        <span class="option__sum">
+          <span class="option__total">{{ fewest().total | uah }}</span>
+          @if (extraCost() > 0) {
+            <span class="option__note option__note--warn">+{{ extraCost() | uah }} до мінімальної суми</span>
+          } @else {
+            <span class="option__note">{{ fewestNote() }}</span>
+          }
+        </span>
+      </span>
+    </label>
+  </div>
+</fieldset>

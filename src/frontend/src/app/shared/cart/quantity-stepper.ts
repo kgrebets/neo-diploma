@@ -1,15 +1,18 @@
 import { Component, input, output } from '@angular/core';
 import { MAX_CART_QUANTITY } from '../../core/cart/cart-store';
 
-/** − value + control. Emits the requested value; the parent decides what to do with it. */
+/**
+ * − value + control. Emits a step (−1 or +1), not the new value: several fast clicks can arrive before the
+ * `value` input is re-rendered, so the parent applies the step to its own current state.
+ */
 @Component({
   selector: 'app-quantity-stepper',
   template: `
-    <button type="button" class="step" aria-label="Зменшити кількість" [disabled]="value() <= min()" (click)="changed.emit(value() - 1)">
+    <button type="button" class="step" aria-label="Зменшити кількість" [disabled]="value() <= min()" (click)="stepped.emit(-1)">
       −
     </button>
     <span class="value" aria-live="polite">{{ value() }}</span>
-    <button type="button" class="step" aria-label="Збільшити кількість" [disabled]="value() >= max()" (click)="changed.emit(value() + 1)">
+    <button type="button" class="step" aria-label="Збільшити кількість" [disabled]="value() >= max()" (click)="stepped.emit(1)">
       +
     </button>
   `,
@@ -57,5 +60,5 @@ export class QuantityStepper {
   readonly min = input(1);
   readonly max = input(MAX_CART_QUANTITY);
   readonly label = input('Кількість');
-  readonly changed = output<number>();
+  readonly stepped = output<-1 | 1>();
 }

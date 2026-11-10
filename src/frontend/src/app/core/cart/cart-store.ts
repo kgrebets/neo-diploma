@@ -1,4 +1,5 @@
 import { computed, Service, signal } from '@angular/core';
+import { CartStrategy } from '../models/api.models';
 
 /** A cart line: only what and how many. Prices are always computed by the server at request time. */
 export interface CartItem {
@@ -7,17 +8,22 @@ export interface CartItem {
 }
 
 export const CART_STORAGE_KEY = 'buyko.cart.v1';
+export const CART_STRATEGY_STORAGE_KEY = 'buyko.cart.strategy';
 export const MAX_CART_QUANTITY = 99;
 
 /**
- * Guest cart kept in localStorage (docs/architecture.md). A server-side cart for signed-in users
- * and the cart page with optimization come later (docs/roadmap.md, M2/M4).
+ * Guest cart kept in localStorage (docs/architecture.md), plus the purchase plan the user picked.
+ * A server-side cart for signed-in users comes later (docs/roadmap.md, M4).
  */
 @Service()
 export class CartStore {
   private readonly items = signal<CartItem[]>(readStoredCart());
+  private readonly selectedStrategy = signal<CartStrategy>(readStoredStrategy());
 
   readonly lines = this.items.asReadonly();
+
+  /** Purchase plan shown on the cart page: minimum total price or minimum number of stores. */
+  readonly strategy = this.selectedStrategy.asReadonly();
 
   /** Number of different products (cart lines); shown on the header badge. */
   readonly count = computed(() => this.items().length);
@@ -50,6 +56,27 @@ export class CartStore {
     this.setQuantity(productId, 0);
   }
 
+  /** Empties the cart and returns what was in it (e.g. for "undo"). */
+  clear(): CartItem[] {
+    const previous = this.items();
+    this.save([]);
+    return previous;
+  }
+
+  /** Replaces the whole cart, e.g. to undo clearing it. */
+  replace(items: CartItem[]): void {
+    this.save(items.map((item) => ({ ...item })));
+  }
+
+  selectStrategy(strategy: CartStrategy): void {
+    this.selectedStrategy.set(strategy);
+    try {
+      localStorage.setItem(CART_STRATEGY_STORAGE_KEY, strategy);
+    } catch {
+      // Not critical: the choice simply is not remembered.
+    }
+  }
+
   private save(items: CartItem[]): void {
     this.items.set(items);
     try {
@@ -57,6 +84,14 @@ export class CartStore {
     } catch {
       // Storage can be unavailable (private mode, quota); the cart still works for this page session.
     }
+  }
+}
+
+function readStoredStrategy(): CartStrategy {
+  try {
+    return localStorage.getItem(CART_STRATEGY_STORAGE_KEY) === 'minStores' ? 'minStores' : 'minTotalPrice';
+  } catch {
+    return 'minTotalPrice';
   }
 }
 

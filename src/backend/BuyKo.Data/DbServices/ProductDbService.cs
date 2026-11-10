@@ -47,6 +47,13 @@ internal sealed class ProductDbService(InMemoryDatabase db) : IProductDbService
         return Task.FromResult(suggestions);
     }
 
+    public Task<IReadOnlyList<ProductEntity>> GetByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+    {
+        var wanted = ids.ToHashSet();
+        IReadOnlyList<ProductEntity> products = db.Products.Where(p => wanted.Contains(p.Id)).ToList();
+        return Task.FromResult(products);
+    }
+
     public Task<IReadOnlyList<ProductEntity>> GetByLineAsync(string lineKey, CancellationToken ct = default)
     {
         IReadOnlyList<ProductEntity> variants = db.Products.Where(p => p.LineKey == lineKey).OrderBy(p => p.Id).ToList();

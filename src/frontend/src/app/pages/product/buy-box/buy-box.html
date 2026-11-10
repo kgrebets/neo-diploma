@@ -18,7 +18,7 @@
         <span class="buy__meta">Жоден із магазинів зараз не продає цей товар.</span>
       }
     </div>
-    <app-quantity-stepper [value]="quantity()" label="Кількість для додавання" (changed)="quantity.set($event)" />
+    <app-quantity-stepper [value]="quantity()" label="Кількість для додавання" (stepped)="step($event)" />
   </div>
 
   <button type="button" class="bk-btn-primary buy__add" (click)="add()">

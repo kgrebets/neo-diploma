@@ -1,5 +1,6 @@
 using BuyKo.Services.Auth;
 using BuyKo.Services.Categories;
+using BuyKo.Services.Optimization;
 using BuyKo.Services.Products;
 using BuyKo.Services.Search;
 using BuyKo.Services.Stores;
@@ -21,6 +22,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<ISearchService, SearchService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IOptimizationService, OptimizationService>();
 
         return services;
     }

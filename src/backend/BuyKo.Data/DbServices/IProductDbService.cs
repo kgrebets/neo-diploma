@@ -20,6 +20,9 @@ public interface IProductDbService
     /// </summary>
     Task<IReadOnlyList<ProductEntity>> SuggestAsync(string text, int take, CancellationToken ct = default);
 
+    /// <summary>Products with the given ids (with category, offers and offer stores); unknown ids are skipped.</summary>
+    Task<IReadOnlyList<ProductEntity>> GetByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
+
     /// <summary>All pack-size variants of a product line (with offers), ordered by id.</summary>
     Task<IReadOnlyList<ProductEntity>> GetByLineAsync(string lineKey, CancellationToken ct = default);
 

@@ -37,6 +37,18 @@ describe('ProductCard', () => {
     expect(root.querySelector('a.card__link')?.getAttribute('href')).toBe('/product/1');
   });
 
+  it('counts every click even when several arrive before the next render', async () => {
+    const cart = TestBed.inject(CartStore);
+    await click('.card__add');
+
+    const plus = root.querySelector<HTMLButtonElement>('[aria-label="Збільшити кількість"]')!;
+    plus.click();
+    plus.click();
+    plus.click();
+
+    expect(cart.quantityOf(1)).toBe(4);
+  });
+
   it('adds to the cart, then lets the quantity be changed or removed', async () => {
     const cart = TestBed.inject(CartStore);
 

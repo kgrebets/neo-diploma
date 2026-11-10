@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth-store';
 import { CartStore } from '../../core/cart/cart-store';
 import { pluralUk } from '../../shared/format/plural';
@@ -9,7 +9,7 @@ import { SearchBox } from '../search-box/search-box';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, Logo, SearchBox, AuthDialog],
+  imports: [RouterLink, RouterLinkActive, Logo, SearchBox, AuthDialog],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })

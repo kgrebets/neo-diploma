@@ -166,11 +166,63 @@
 
 200 + `UserDto`; 401, якщо сесії немає або акаунт зник (наприклад, після перезапуску API).
 
+## Кошик
+
+### ✅ `POST /optimize`
+
+Оптимізація кошика — без стану: кошик приходить у запиті (гостьовий кошик живе в localStorage),
+ціни беруться в момент виклику. Тому ендпоінт однаково працює для гостя й залогіненого і легко
+перевіряється на контрольних наборах (розд. 13.3 опису проєкту).
+
+Запит — до 50 різних товарів, кількість 1–99; повтор того самого `productId` — 400.
+
+```json
+{ "items": [ { "productId": 1, "quantity": 1 }, { "productId": 6, "quantity": 1 }, { "productId": 4, "quantity": 2 } ] }
+```
+
+Відповідь містить **обидва плани** одразу (сторінка кошика показує їх поруч):
+
+```json
+{
+  "currency": "UAH",
+  "items": [
+    { "productId": 1, "name": "Royal Canin Indoor 27, сухий корм для котів, 2 кг", "categoryName": "Корм для котів",
+      "imageUrl": "/images/categories/cat-food.svg", "packSize": { "value": 2, "unit": "kg" }, "quantity": 1,
+      "offers": [ { "storeId": 1, "storeName": "Магазин A", "price": 689, "inStock": true, "url": "https://store-a.example/products/1" } ] }
+  ],
+  "plans": [
+    { "strategy": "minTotalPrice", "total": 1177, "storesCount": 2, "stores": [
+      { "storeId": 3, "storeName": "Магазин C", "websiteUrl": "https://store-c.example", "subtotal": 598, "units": 1,
+        "lines": [ { "productId": 1, "quantity": 1, "unitPrice": 598, "lineTotal": 598, "url": "https://store-c.example/products/1" } ] },
+      { "storeId": 1, "storeName": "Магазин A", "websiteUrl": "https://store-a.example", "subtotal": 579, "units": 1,
+        "lines": [ { "productId": 6, "quantity": 1, "unitPrice": 579, "lineTotal": 579, "url": "https://store-a.example/products/6" } ] }
+    ] },
+    { "strategy": "minStores", "total": 1254, "storesCount": 1, "stores": [ { "storeId": 2, "storeName": "Магазин B", "…": "…" } ] }
+  ],
+  "maxTotal": 1301,
+  "bestSingleStoreTotal": 1254,
+  "unavailable": [ { "productId": 4, "name": "Whiskas вологий корм…", "imageUrl": "…", "quantity": 2, "reason": "noOffers" } ]
+}
+```
+
+- **`minTotalPrice`** — мінімальна сума: кожен товар там, де він найдешевший (лише пропозиції в наявності).
+  За рівних цін обирається варіант з меншою кількістю магазинів.
+- **`minStores`** — мінімум магазинів (задача покриття множини): найменша кількість магазинів, у яких є всі товари;
+  серед таких — найдешевший варіант. Якщо вистачає одного магазину, це «все в одному магазині».
+- Алгоритм — точний перебір підмножин магазинів (для 3 магазинів — 7 варіантів); понад 16 магазинів —
+  жадібне наближення. Код: `BuyKo.Services/Optimization/CartOptimizer.cs`.
+- `stores` у плані відсортовані за `subtotal`, від більшого; `units` — кількість упаковок у магазині.
+- `items` — товари, які можна купити, з пропозиціями **всіх** магазинів (для рядка «В інших: …»).
+- `maxTotal` — вартість за найвищими цінами (база для «Ваша економія»); `bestSingleStoreTotal` — найдешевше
+  в одному магазині (`null`, якщо жоден магазин не має всього). Обидва — базові стратегії для порівняння (розд. 13.5).
+- `unavailable` — товари поза планами: `noOffers` (ніде немає в наявності — сценарій 4: товар не підміняється
+  іншим) або `notFound` (товару більше немає в каталозі).
+- Доставка не враховується (розд. 7.4) — інтерфейс про це повідомляє.
+
 ## Заплановано
 
 | Статус | Ендпоінт | Опис |
 |---|---|---|
-| ⏳ | `POST /optimize` | Оптимізація кошика, без стану (контракт нижче) |
 | ⏳ | `GET /cart` | Серверний кошик залогіненого користувача |
 | ⏳ | `PUT /cart/items/{productId}` `{ quantity }` | Додати товар або змінити кількість (ідемпотентно) |
 | ⏳ | `DELETE /cart/items/{productId}`, `DELETE /cart` | Прибрати позицію, очистити кошик |
@@ -180,50 +232,3 @@
 | ⏳ | `GET /go/{offerId}` | Редирект 302 у магазин із записом переходу (метрики) |
 | ⏳ | `POST /admin/stores/{id}/sync`, `GET /admin/sync-runs` | Ручний запуск імпорту, журнал імпортів (роль Admin) |
 | ⏳ | `GET /admin/matches?status=pending`, `POST /admin/matches/{id}/approve` і `/reject` | Ручна перевірка сумнівних зіставлень товарів (роль Admin) |
-
-### ⏳ Чернетка контракту `POST /optimize`
-
-Приймає позиції в тілі запиту, тому однаково працює для гостя й залогіненого і легко тестується
-на контрольних наборах (розд. 13.3 опису проєкту).
-
-```json
-{
-  "strategy": "minTotalPrice",
-  "items": [
-    { "productId": 1, "quantity": 2 },
-    { "productId": 7, "quantity": 1 },
-    { "productId": 4, "quantity": 3 }
-  ]
-}
-```
-
-- `strategy`: `minTotalPrice` (мінімальна сума) або `minStores` (мінімум магазинів).
-- Рівні суми: для `minTotalPrice` перемагає варіант з меншою кількістю магазинів, для `minStores` — з меншою сумою.
-
-```json
-{
-  "strategy": "minTotalPrice",
-  "currency": "UAH",
-  "total": 1841,
-  "storesCount": 2,
-  "bestSingleStoreTotal": 1868,
-  "savings": 27,
-  "stores": [
-    {
-      "storeId": 3, "storeName": "Магазин C", "subtotal": 1196,
-      "items": [ { "productId": 1, "name": "…", "quantity": 2, "unitPrice": 598, "lineTotal": 1196,
-                   "url": "https://store-c.example/products/1", "priceUpdatedAt": "2026-11-09T06:00:00+00:00" } ]
-    },
-    {
-      "storeId": 2, "storeName": "Магазин B", "subtotal": 645,
-      "items": [ { "productId": 7, "name": "…", "quantity": 1, "unitPrice": 645, "lineTotal": 645,
-                   "url": "https://store-b.example/products/7", "priceUpdatedAt": "2026-11-09T06:00:00+00:00" } ]
-    }
-  ],
-  "unavailable": [ { "productId": 4, "name": "…", "reason": "noOffers" } ]
-}
-```
-
-- `bestSingleStoreTotal` — найдешевший варіант купити все доступне в одному магазині (`null`, якщо такого магазину немає);
-  `savings` — різниця з `total`. Це і цифра для UI, і базова стратегія для порівняння (розд. 13.5).
-- `unavailable` — сценарій 4: товар не підміняється іншим, а явно показується як відсутній.

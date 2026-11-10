@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
-import { CartStore } from '../../../core/cart/cart-store';
+import { CartStore, MAX_CART_QUANTITY } from '../../../core/cart/cart-store';
 import { ProductDetails } from '../../../core/models/api.models';
+import { ToastService } from '../../../core/toast/toast-service';
 import { QuantityStepper } from '../../../shared/cart/quantity-stepper';
 import { unitLabel } from '../../../shared/format/pack-size';
 import { UahPipe } from '../../../shared/format/uah.pipe';
@@ -14,6 +15,7 @@ import { UahPipe } from '../../../shared/format/uah.pipe';
 })
 export class BuyBox {
   private readonly cart = inject(CartStore);
+  private readonly toast = inject(ToastService);
 
   readonly product = input.required<ProductDetails>();
 
@@ -24,7 +26,15 @@ export class BuyBox {
   protected readonly unit = computed(() => unitLabel(this.product().unitPriceBase));
   protected readonly inCart = computed(() => this.cart.quantityOf(this.product().id));
 
+  protected step(delta: -1 | 1): void {
+    this.quantity.update((quantity) => Math.min(MAX_CART_QUANTITY, Math.max(1, quantity + delta)));
+  }
+
   protected add(): void {
-    this.cart.add(this.product().id, this.quantity());
+    const quantity = this.quantity();
+    this.cart.add(this.product().id, quantity);
+    this.toast.show(`Додано в кошик: ${this.product().name}${quantity > 1 ? ` × ${quantity}` : ''}`, {
+      link: { label: 'До кошика →', url: '/cart' },
+    });
   }
 }

@@ -3,6 +3,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CartStore } from '../../../core/cart/cart-store';
 import { ProductListItem } from '../../../core/models/api.models';
+import { ToastService } from '../../../core/toast/toast-service';
 import { QuantityStepper } from '../../../shared/cart/quantity-stepper';
 import { pluralUk } from '../../../shared/format/plural';
 import { UahPipe } from '../../../shared/format/uah.pipe';
@@ -23,6 +24,13 @@ export class ProductCard {
   readonly priority = input(false);
 
   protected readonly inCart = computed(() => this.cart.quantityOf(this.product().id));
+
+  private readonly toast = inject(ToastService);
+
+  protected addToCart(): void {
+    this.cart.add(this.product().id);
+    this.toast.show(`Додано в кошик: ${this.product().name}`, { link: { label: 'До кошика →', url: '/cart' } });
+  }
 
   protected readonly storesLabel = computed(() => {
     const count = this.product().offersCount;

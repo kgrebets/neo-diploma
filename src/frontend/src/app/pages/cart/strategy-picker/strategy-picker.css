@@ -1,0 +1,142 @@
+:host {
+  display: block;
+}
+
+.picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.picker__legend {
+  margin-bottom: 16px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--bk-color-text-secondary);
+}
+
+.picker__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  gap: 18px;
+  padding: 24px;
+  border: 1.5px solid var(--bk-color-border);
+  border-radius: 24px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.option:hover {
+  border-color: var(--bk-color-primary-line);
+}
+
+.option.is-on {
+  border-color: var(--bk-color-primary);
+  box-shadow: var(--bk-focus-ring);
+}
+
+.option:focus-within {
+  outline: 3px solid var(--bk-color-primary);
+  outline-offset: 2px;
+}
+
+.option__input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.option__radio {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  border: 2px solid #b8c4be;
+  border-radius: var(--bk-radius-pill);
+}
+
+.is-on .option__radio {
+  border-color: var(--bk-color-primary);
+}
+
+.is-on .option__radio::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: var(--bk-radius-pill);
+  background: var(--bk-color-primary);
+}
+
+.option__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.option__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font: 600 18px var(--bk-font-display);
+}
+
+.option__badge {
+  padding: 4px 10px;
+  border-radius: var(--bk-radius-pill);
+  background: var(--bk-color-primary);
+  color: #fff;
+  font: 800 12px var(--bk-font-body);
+}
+
+.option__desc {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--bk-color-text-secondary);
+}
+
+.option__sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-top: 4px;
+}
+
+.option__total {
+  font: 700 30px var(--bk-font-display);
+  letter-spacing: -0.03em;
+}
+
+.option__note {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bk-color-text-subtle);
+}
+
+.option__note--warn {
+  color: var(--bk-color-accent-text);
+}
+
+@media (max-width: 640px) {
+  .option {
+    padding: 20px;
+  }
+
+  .option__total {
+    font-size: 26px;
+  }
+}

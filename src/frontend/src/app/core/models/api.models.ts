@@ -110,6 +110,82 @@ export interface PagedResult<T> {
   totalCount: number;
 }
 
+/** POST /api/v1/optimize body line (CartLine). */
+export interface CartLine {
+  productId: number;
+  quantity: number;
+}
+
+export type CartStrategy = 'minTotalPrice' | 'minStores';
+
+/** CartOfferDto: one store's offer for a cart item. */
+export interface CartOffer {
+  storeId: number;
+  storeName: string;
+  price: number;
+  inStock: boolean;
+  url: string;
+}
+
+/** CartItemDto: a product of the cart that can be bought. */
+export interface CartItemInfo {
+  productId: number;
+  name: string;
+  categoryName: string;
+  imageUrl: string;
+  packSize: PackSize;
+  quantity: number;
+  offers: CartOffer[];
+}
+
+/** CartPlanLineDto. */
+export interface CartPlanLine {
+  productId: number;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  /** The product page in this store. */
+  url: string;
+}
+
+/** CartStoreGroupDto: what to buy in one store. */
+export interface CartStoreGroup {
+  storeId: number;
+  storeName: string;
+  websiteUrl: string;
+  subtotal: number;
+  units: number;
+  lines: CartPlanLine[];
+}
+
+/** CartPlanDto: one purchase plan; groups are sorted by subtotal, largest first. */
+export interface CartPlan {
+  strategy: CartStrategy;
+  total: number;
+  storesCount: number;
+  stores: CartStoreGroup[];
+}
+
+/** UnavailableCartItemDto. */
+export interface UnavailableCartItem {
+  productId: number;
+  name: string | null;
+  imageUrl: string | null;
+  quantity: number;
+  reason: 'noOffers' | 'notFound';
+}
+
+/** CartOptimizationDto: response of POST /api/v1/optimize. */
+export interface CartOptimization {
+  currency: string;
+  items: CartItemInfo[];
+  plans: CartPlan[];
+  /** Cost at the highest in-stock prices (baseline for savings). */
+  maxTotal: number;
+  bestSingleStoreTotal: number | null;
+  unavailable: UnavailableCartItem[];
+}
+
 /** CategorySuggestionDto. */
 export interface CategorySuggestion {
   id: number;

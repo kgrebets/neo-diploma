@@ -42,6 +42,29 @@ describe('CartStore', () => {
     expect(createStore().quantityOf(7)).toBe(2);
   });
 
+  it('clears the cart and can restore it', () => {
+    const cart = createStore();
+    cart.add(1, 2);
+    cart.add(3);
+
+    const previous = cart.clear();
+    expect(cart.count()).toBe(0);
+
+    cart.replace(previous);
+    expect(cart.lines()).toEqual([
+      { productId: 1, quantity: 2 },
+      { productId: 3, quantity: 1 },
+    ]);
+  });
+
+  it('remembers the chosen purchase plan', () => {
+    expect(createStore().strategy()).toBe('minTotalPrice');
+
+    createStore().selectStrategy('minStores');
+
+    expect(createStore().strategy()).toBe('minStores');
+  });
+
   it('ignores corrupted or invalid stored data', () => {
     localStorage.setItem(CART_STORAGE_KEY, '[{"productId":1,"quantity":2},{"productId":-3,"quantity":1},"x"]');
     expect(createStore().lines()).toEqual([{ productId: 1, quantity: 2 }]);

@@ -13,5 +13,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/product/product-page').then((m) => m.ProductPage),
     title: 'Товар — BuyKo', // replaced with the product name once it loads
   },
+  {
+    path: 'cart',
+    loadComponent: () => import('./pages/cart/cart-page').then((m) => m.CartPage),
+    title: 'Кошик — BuyKo',
+  },
   { path: '**', redirectTo: '' },
 ];
