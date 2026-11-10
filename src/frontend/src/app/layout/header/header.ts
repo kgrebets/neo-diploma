@@ -1,30 +1,23 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AuthStore } from '../../core/auth/auth-store';
+import { CartStore } from '../../core/cart/cart-store';
 import { pluralUk } from '../../shared/format/plural';
+import { AuthDialog } from '../auth-dialog/auth-dialog';
 import { Logo } from '../logo/logo';
+import { SearchBox } from '../search-box/search-box';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, Logo],
+  imports: [RouterLink, Logo, SearchBox, AuthDialog],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
 export class Header {
-  private readonly router = inject(Router);
+  protected readonly auth = inject(AuthStore);
 
-  /** `q` from the current URL, so the search box shows what the catalog is filtered by. */
-  protected readonly currentQuery = toSignal(
-    this.router.events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      map(() => this.router.parseUrl(this.router.url).queryParamMap.get('q') ?? ''),
-    ),
-    { initialValue: '' },
-  );
-
-  /** The cart is not implemented yet (docs/roadmap.md); the badge appears once it has items. */
-  protected readonly cartCount = signal(0);
+  /** Number of different products in the guest cart; the badge appears once it has items. */
+  protected readonly cartCount = inject(CartStore).count;
 
   protected readonly cartLabel = computed(() => {
     const count = this.cartCount();
@@ -32,10 +25,4 @@ export class Header {
       ? 'Кошик'
       : `Кошик, ${count} ${pluralUk(count, { one: 'товар', few: 'товари', many: 'товарів' })}`;
   });
-
-  protected search(event: Event, query: string): void {
-    event.preventDefault();
-    const q = query.trim();
-    void this.router.navigate(['/catalog'], { queryParams: q ? { q } : {} });
-  }
 }

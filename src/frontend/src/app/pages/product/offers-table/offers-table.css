@@ -1,0 +1,137 @@
+:host {
+  display: block;
+}
+
+.offers__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: 20px;
+}
+
+.offers__title {
+  margin: 0;
+  font: 700 26px var(--bk-font-display);
+  letter-spacing: -0.02em;
+}
+
+.offers__updated,
+.offers__empty {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bk-color-text-subtle);
+}
+
+.offers__scroll {
+  position: relative; /* contains the absolutely positioned .sr-only header, so it does not widen the page */
+  overflow-x: auto;
+  border: 1px solid var(--bk-color-border-soft);
+  border-radius: 24px;
+  background: #fff;
+}
+
+.table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font: 600 15px var(--bk-font-body);
+}
+
+.table th,
+.table td {
+  padding: 18px 16px;
+  text-align: left;
+}
+
+.table th:first-child {
+  padding-left: 24px;
+}
+
+.table thead th {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bk-color-text-subtle);
+}
+
+.table tbody tr {
+  border-top: 1px solid #eef1ec;
+}
+
+.table tbody tr.is-best {
+  background: #f2f8f4;
+}
+
+.table tbody tr.is-out {
+  color: var(--bk-color-text-muted);
+}
+
+.store {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.store__mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #eef1ec;
+  font-weight: 800;
+}
+
+.is-best .store__mark {
+  background: var(--bk-color-primary);
+  color: #fff;
+}
+
+.store__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.store__name {
+  font-weight: 700;
+}
+
+.store__best {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--bk-color-primary);
+}
+
+.availability {
+  color: var(--bk-color-primary);
+}
+
+.is-out .availability {
+  color: var(--bk-color-accent-text);
+}
+
+.price {
+  font-size: 18px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.price__diff {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bk-color-accent-text);
+}
+
+.table td.action {
+  padding-right: 24px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.action a {
+  font-weight: 700;
+  text-decoration: none;
+}

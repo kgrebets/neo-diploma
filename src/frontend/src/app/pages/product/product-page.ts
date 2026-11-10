@@ -1,0 +1,66 @@
+import { NgOptimizedImage } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, effect, inject, input } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { ProductsApi } from '../../core/api/products-api';
+import { categoryColor } from '../../shared/format/category-colors';
+import { PackSizePipe } from '../../shared/format/pack-size';
+import { pluralUk } from '../../shared/format/plural';
+import { UahPipe } from '../../shared/format/uah.pipe';
+import { ProductCard } from '../catalog/product-card/product-card';
+import { BuyBox } from './buy-box/buy-box';
+import { OffersTable } from './offers-table/offers-table';
+import { ProductInfo } from './product-info/product-info';
+
+/**
+ * Product page: /product/:id. Data: GET /api/v1/products/{id} and /similar.
+ * Design: the product page prototype (pack sizes, best price, store comparison, description, alternatives).
+ */
+@Component({
+  selector: 'app-product-page',
+  imports: [RouterLink, NgOptimizedImage, BuyBox, OffersTable, ProductInfo, ProductCard, PackSizePipe, UahPipe],
+  templateUrl: './product-page.html',
+  styleUrl: './product-page.css',
+})
+export class ProductPage {
+  /** Route parameter (withComponentInputBinding). */
+  readonly id = input.required<string>();
+
+  protected readonly productId = computed(() => {
+    const id = Number(this.id());
+    return Number.isInteger(id) && id > 0 ? id : undefined;
+  });
+
+  private readonly api = inject(ProductsApi);
+  protected readonly product = this.api.details(() => this.productId());
+  protected readonly similar = this.api.similar(() => this.productId());
+
+  protected readonly notFound = computed(() => {
+    const error = this.product.error();
+    return this.productId() === undefined || (error instanceof HttpErrorResponse && error.status === 404);
+  });
+
+  protected readonly availability = computed(() => {
+    if (!this.product.hasValue()) {
+      return '';
+    }
+    const stores = this.product.value().offers.filter((offer) => offer.inStock).length;
+    return stores === 0
+      ? 'Немає в наявності'
+      : `Є в ${stores} ${pluralUk(stores, { one: 'магазині', few: 'магазинах', many: 'магазинах' })}`;
+  });
+
+  protected readonly galleryColor = computed(() =>
+    this.product.hasValue() ? categoryColor(this.product.value().category.id - 1) : undefined,
+  );
+
+  constructor() {
+    const title = inject(Title);
+    effect(() => {
+      if (this.product.hasValue()) {
+        title.setTitle(`${this.product.value().name} — BuyKo`);
+      }
+    });
+  }
+}

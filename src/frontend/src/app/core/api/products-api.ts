@@ -1,6 +1,6 @@
 import { httpResource, HttpResourceRef } from '@angular/common/http';
 import { Service } from '@angular/core';
-import { PagedResult, ProductListItem, ProductListParams } from '../models/api.models';
+import { PagedResult, ProductDetails, ProductListItem, ProductListParams } from '../models/api.models';
 import { API_BASE_URL } from './api.config';
 
 /**
@@ -15,6 +15,22 @@ export class ProductsApi {
       url: `${API_BASE_URL}/products`,
       params: withoutEmptyValues(params()),
     }));
+  }
+
+  /** GET /api/v1/products/{id}; no request while `id` returns undefined. 404 when the product does not exist. */
+  details(id: () => number | undefined): HttpResourceRef<ProductDetails | undefined> {
+    return httpResource<ProductDetails>(() => {
+      const productId = id();
+      return productId === undefined ? undefined : `${API_BASE_URL}/products/${productId}`;
+    });
+  }
+
+  /** GET /api/v1/products/{id}/similar: alternatives from the same category. */
+  similar(id: () => number | undefined): HttpResourceRef<ProductListItem[] | undefined> {
+    return httpResource<ProductListItem[]>(() => {
+      const productId = id();
+      return productId === undefined ? undefined : `${API_BASE_URL}/products/${productId}/similar`;
+    });
   }
 }
 

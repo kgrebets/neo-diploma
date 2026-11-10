@@ -1,0 +1,38 @@
+<div class="buy">
+  <div class="buy__top">
+    <div class="buy__price">
+      @if (bestOffer(); as offer) {
+        <span class="buy__label">Найнижча ціна зараз</span>
+        <div class="buy__now">
+          <span class="buy__value">{{ offer.price | uah }}</span>
+          <span class="buy__store">{{ offer.storeName }}</span>
+        </div>
+        <span class="buy__meta">
+          @if (product().maxPrice !== product().minPrice) {
+            Ціни від {{ product().minPrice | uah }} до {{ product().maxPrice | uah }} ·
+          }
+          {{ offer.unitPrice | uah }}/{{ unit() }}
+        </span>
+      } @else {
+        <span class="buy__label">Зараз немає в наявності</span>
+        <span class="buy__meta">Жоден із магазинів зараз не продає цей товар.</span>
+      }
+    </div>
+    <app-quantity-stepper [value]="quantity()" label="Кількість для додавання" (changed)="quantity.set($event)" />
+  </div>
+
+  <button type="button" class="bk-btn-primary buy__add" (click)="add()">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="9" cy="20.5" r="1.3" />
+      <circle cx="18" cy="20.5" r="1.3" />
+      <path d="M2 3h3l2.4 11.6a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.5L21.5 7H6" />
+    </svg>
+    Додати в кошик
+  </button>
+
+  <p class="buy__status" role="status">
+    @if (inCart() > 0) {
+      У кошику: {{ inCart() }} шт.
+    }
+  </p>
+</div>

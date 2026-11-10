@@ -34,4 +34,20 @@ public sealed class ProductsController(IProductService productService) : Control
         var product = await productService.GetByIdAsync(id, ct);
         return product is null ? NotFound() : product;
     }
+
+    /// <summary>Alternatives: other products of the same category, available and closest in price first.</summary>
+    /// <param name="id">Product id.</param>
+    /// <param name="limit">Number of products, 1–12.</param>
+    /// <param name="ct">Request cancellation.</param>
+    [HttpGet("{id:int}/similar")]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<IReadOnlyList<ProductListItemDto>>> GetSimilar(
+        int id,
+        [FromQuery, Range(1, IProductService.MaxSimilarLimit)] int limit = IProductService.DefaultSimilarLimit,
+        CancellationToken ct = default)
+    {
+        var similar = await productService.GetSimilarAsync(id, limit, ct);
+        return similar is null ? NotFound() : Ok(similar);
+    }
 }

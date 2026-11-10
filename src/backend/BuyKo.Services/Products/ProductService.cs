@@ -31,7 +31,40 @@ internal sealed class ProductService(IProductDbService productDb) : IProductServ
     public async Task<ProductDetailsDto?> GetByIdAsync(int id, CancellationToken ct = default)
     {
         var product = await productDb.GetByIdAsync(id, ct);
-        return product is null ? null : ToDetails(product);
+        if (product is null)
+        {
+            return null;
+        }
+
+        var variants = product.LineKey is { } lineKey ? await productDb.GetByLineAsync(lineKey, ct) : [];
+        return ToDetails(product, variants);
+    }
+
+    public async Task<IReadOnlyList<ProductListItemDto>?> GetSimilarAsync(int id, int limit = IProductService.DefaultSimilarLimit, CancellationToken ct = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(limit, IProductService.MaxSimilarLimit);
+
+        var product = await productDb.GetByIdAsync(id, ct);
+        if (product is null)
+        {
+            return null;
+        }
+
+        var price = BestPrice(product);
+        var candidates = await productDb.GetByCategoryAsync(product.CategoryId, ct);
+
+        // Same category, not the product itself and not its other pack sizes (those are shown as variants).
+        // Available products first, then the closest in price.
+        return candidates
+            .Where(p => p.Id != product.Id && (product.LineKey is null || p.LineKey != product.LineKey))
+            .Select(p => (Product: p, Price: BestPrice(p)))
+            .OrderBy(x => x.Price is null)
+            .ThenBy(x => price is null || x.Price is null ? 0 : Math.Abs(x.Price.Value - price.Value))
+            .ThenBy(x => x.Product.Id)
+            .Take(limit)
+            .Select(x => ToListItem(x.Product))
+            .ToList();
     }
 
     private static ProductListItemDto ToListItem(ProductEntity product) => new(
@@ -44,9 +77,10 @@ internal sealed class ProductService(IProductDbService productDb) : IProductServ
         MinPrice: BestPrice(product),
         OffersCount: product.Offers.Count(o => o.InStock));
 
-    private static ProductDetailsDto ToDetails(ProductEntity product)
+    private static ProductDetailsDto ToDetails(ProductEntity product, IReadOnlyList<ProductEntity> variants)
     {
         var bestPrice = BestPrice(product);
+        var inStockPrices = product.Offers.Where(o => o.InStock).Select(o => o.Price).ToList();
 
         var offers = product.Offers
             .OrderByDescending(o => o.InStock)
@@ -56,11 +90,17 @@ internal sealed class ProductService(IProductDbService productDb) : IProductServ
                 o.StoreId,
                 o.Store.Name,
                 o.Price,
+                UnitPrice.PerBaseUnit(o.Price, product.PackSizeValue, product.PackSizeUnit),
                 o.OldPrice,
                 o.InStock,
                 o.Url,
                 o.UpdatedAt,
                 IsBest: o.InStock && o.Price == bestPrice))
+            .ToList();
+
+        var variantDtos = variants
+            .OrderBy(v => UnitPrice.InBaseUnits(v.PackSizeValue, v.PackSizeUnit))
+            .Select(v => new ProductVariantDto(v.Id, PackSizeOf(v), BestPrice(v), IsCurrent: v.Id == product.Id))
             .ToList();
 
         return new ProductDetailsDto(
@@ -71,6 +111,11 @@ internal sealed class ProductService(IProductDbService productDb) : IProductServ
             ImageOf(product),
             PackSizeOf(product),
             product.Description,
+            MinPrice: inStockPrices.Count > 0 ? inStockPrices.Min() : null,
+            MaxPrice: inStockPrices.Count > 0 ? inStockPrices.Max() : null,
+            UnitPriceBase: UnitPrice.BaseUnit(product.PackSizeUnit),
+            product.Attributes.Select(a => new ProductAttributeDto(a.Name, a.Value)).ToList(),
+            variantDtos,
             offers);
     }
 

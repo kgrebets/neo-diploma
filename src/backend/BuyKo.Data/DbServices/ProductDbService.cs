@@ -31,6 +31,34 @@ internal sealed class ProductDbService(InMemoryDatabase db) : IProductDbService
     public Task<ProductEntity?> GetByIdAsync(int id, CancellationToken ct = default) =>
         Task.FromResult(db.Products.FirstOrDefault(p => p.Id == id));
 
+    public Task<IReadOnlyList<ProductEntity>> SuggestAsync(string text, int take, CancellationToken ct = default)
+    {
+        IReadOnlyList<ProductEntity> suggestions = db.Products
+            .Where(p =>
+                p.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                p.Brand.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(p =>
+                p.Name.StartsWith(text, StringComparison.OrdinalIgnoreCase) ||
+                p.Brand.StartsWith(text, StringComparison.OrdinalIgnoreCase))
+            .ThenBy(p => p.Id)
+            .Take(take)
+            .ToList();
+
+        return Task.FromResult(suggestions);
+    }
+
+    public Task<IReadOnlyList<ProductEntity>> GetByLineAsync(string lineKey, CancellationToken ct = default)
+    {
+        IReadOnlyList<ProductEntity> variants = db.Products.Where(p => p.LineKey == lineKey).OrderBy(p => p.Id).ToList();
+        return Task.FromResult(variants);
+    }
+
+    public Task<IReadOnlyList<ProductEntity>> GetByCategoryAsync(int categoryId, CancellationToken ct = default)
+    {
+        IReadOnlyList<ProductEntity> products = db.Products.Where(p => p.CategoryId == categoryId).OrderBy(p => p.Id).ToList();
+        return Task.FromResult(products);
+    }
+
     public Task<IReadOnlyDictionary<int, int>> CountByCategoryAsync(CancellationToken ct = default)
     {
         IReadOnlyDictionary<int, int> counts = db.Products

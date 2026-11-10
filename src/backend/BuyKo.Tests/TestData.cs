@@ -19,14 +19,18 @@ internal static class TestData
         string? name = null,
         int categoryId = 1,
         string brand = "Brand",
-        IEnumerable<OfferEntity>? offers = null) => new()
+        IEnumerable<OfferEntity>? offers = null,
+        decimal packSize = 1,
+        PackUnit unit = PackUnit.Kg,
+        string? lineKey = null) => new()
     {
         Id = id,
         Name = name ?? $"Product {id}",
         Brand = brand,
         CategoryId = categoryId,
-        PackSizeValue = 1,
-        PackSizeUnit = PackUnit.Kg,
+        PackSizeValue = packSize,
+        PackSizeUnit = unit,
+        LineKey = lineKey,
         Offers = offers?.ToList() ?? [],
     };
 

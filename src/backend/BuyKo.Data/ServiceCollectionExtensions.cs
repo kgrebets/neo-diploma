@@ -17,6 +17,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICategoryDbService, CategoryDbService>();
         services.AddScoped<IStoreDbService, StoreDbService>();
         services.AddScoped<IProductDbService, ProductDbService>();
+        services.AddScoped<IUserDbService, UserDbService>();
 
         return services;
     }

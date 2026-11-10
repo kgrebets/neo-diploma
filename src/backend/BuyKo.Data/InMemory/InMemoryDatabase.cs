@@ -9,15 +9,28 @@ namespace BuyKo.Data.InMemory;
 /// </summary>
 internal sealed class InMemoryDatabase
 {
+    // Catalog data is read-only; users change at runtime (registration), so they are guarded by a lock.
+    private readonly List<UserEntity> _users = [];
+    private readonly Lock _usersLock = new();
+
     public InMemoryDatabase(
         IEnumerable<CategoryEntity> categories,
         IEnumerable<StoreEntity> stores,
-        IEnumerable<ProductEntity> products)
+        IEnumerable<ProductEntity> products,
+        IEnumerable<UserEntity>? users = null)
     {
         Categories = categories.ToList();
         Stores = stores.ToList();
         Products = products.ToList();
         LinkRelations();
+
+        foreach (var user in users ?? [])
+        {
+            if (!TryAddUser(user))
+            {
+                throw new InvalidOperationException($"Duplicate seeded user email {user.Email}.");
+            }
+        }
     }
 
     public IReadOnlyList<CategoryEntity> Categories { get; }
@@ -25,6 +38,30 @@ internal sealed class InMemoryDatabase
     public IReadOnlyList<StoreEntity> Stores { get; }
 
     public IReadOnlyList<ProductEntity> Products { get; }
+
+    public UserEntity? FindUser(Func<UserEntity, bool> predicate)
+    {
+        lock (_usersLock)
+        {
+            return _users.FirstOrDefault(predicate);
+        }
+    }
+
+    /// <summary>Adds the user with the next free id unless the email is taken (email check and insert are atomic).</summary>
+    public bool TryAddUser(UserEntity user)
+    {
+        lock (_usersLock)
+        {
+            if (_users.Any(u => u.Email == user.Email))
+            {
+                return false;
+            }
+
+            user.Id = _users.Count == 0 ? 1 : _users.Max(u => u.Id) + 1;
+            _users.Add(user);
+            return true;
+        }
+    }
 
     /// <summary>Fills navigation properties from foreign keys, like EF Core's relationship fix-up.</summary>
     private void LinkRelations()

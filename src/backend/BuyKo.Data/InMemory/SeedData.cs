@@ -32,7 +32,22 @@ internal static class SeedData
         (StoreC, "Магазин C", "https://store-c.example"),
     ];
 
-    public static InMemoryDatabase Create() => new(CreateCategories(), CreateStores(), CreateProducts());
+    public static InMemoryDatabase Create() => new(CreateCategories(), CreateStores(), CreateProducts(), CreateUsers());
+
+    /// <summary>
+    /// Demo account that survives restarts (other registrations are kept in memory only):
+    /// kostya@gmail.com / Qwerty123. The hash is PBKDF2-SHA256 in the format of BuyKo.Services.Auth.Pbkdf2PasswordHasher.
+    /// </summary>
+    private static List<UserEntity> CreateUsers() =>
+    [
+        new()
+        {
+            Email = "kostya@gmail.com",
+            Name = "Костя",
+            PasswordHash = "pbkdf2-sha256$100000$W7pdH0qLd0sk205W1Df83g==$IuXiHSxT1GjRCQdfdocyyFyKQ/1rpQDcxnJ/Q6BFVIw=",
+            CreatedAt = SyncedAt,
+        },
+    ];
 
     private static List<CategoryEntity> CreateCategories() =>
     [
@@ -55,23 +70,41 @@ internal static class SeedData
     [
         // Корм для котів
         Product(1, "Royal Canin Indoor 27, сухий корм для котів, 2 кг", "Royal Canin", CatFood, 2m, PackUnit.Kg,
-            InStock(StoreA, 689m), InStock(StoreB, 642m), InStock(StoreC, 598m, oldPrice: 649m)),
+                InStock(StoreA, 689m), InStock(StoreB, 642m), InStock(StoreC, 598m, oldPrice: 649m))
+            .Describe(IndoorLine, IndoorDescription, IndoorAttributes),
+        Product(27, "Royal Canin Indoor 27, сухий корм для котів, 400 г", "Royal Canin", CatFood, 400m, PackUnit.G,
+                InStock(StoreA, 199m), InStock(StoreB, 185m), InStock(StoreC, 192m))
+            .Describe(IndoorLine, IndoorDescription, IndoorAttributes),
+        Product(28, "Royal Canin Indoor 27, сухий корм для котів, 10 кг", "Royal Canin", CatFood, 10m, PackUnit.Kg,
+                InStock(StoreA, 2890m), InStock(StoreB, 2745m), OutOfStock(StoreC, 2690m))
+            .Describe(IndoorLine, IndoorDescription, IndoorAttributes),
         Product(2, "Purina Pro Plan Sterilised з лососем, 1,5 кг", "Purina Pro Plan", CatFood, 1.5m, PackUnit.Kg,
-            InStock(StoreA, 545m), InStock(StoreB, 519m), InStock(StoreC, 562m)),
+                InStock(StoreA, 545m), InStock(StoreB, 519m), InStock(StoreC, 562m))
+            .Describe(null, "Повнораціонний корм для стерилізованих котів: допомагає підтримувати здорову вагу та роботу нирок.",
+                ("Тип корму", "Сухий"), ("Вік тварини", "Дорослі, стерилізовані"), ("Основний смак", "Лосось")),
         Product(3, "Club 4 Paws Premium для дорослих котів, курка, 2 кг", "Club 4 Paws", CatFood, 2m, PackUnit.Kg,
-            InStock(StoreA, 329m), OutOfStock(StoreB, 289m), InStock(StoreC, 309m)),
+                InStock(StoreA, 329m), OutOfStock(StoreB, 289m), InStock(StoreC, 309m))
+            .Describe(null, null, ("Тип корму", "Сухий"), ("Вік тварини", "Дорослі"), ("Основний смак", "Курка")),
         Product(4, "Whiskas вологий корм з яловичиною в соусі, 85 г", "Whiskas", CatFood, 85m, PackUnit.G,
-            OutOfStock(StoreA, 24m), OutOfStock(StoreB, 22m)),
+                OutOfStock(StoreA, 24m), OutOfStock(StoreB, 22m))
+            .Describe(null, null, ("Тип корму", "Вологий"), ("Вік тварини", "Дорослі"), ("Основний смак", "Яловичина")),
 
         // Корм для собак
         Product(5, "Royal Canin Medium Adult, сухий корм для собак, 4 кг", "Royal Canin", DogFood, 4m, PackUnit.Kg,
-            InStock(StoreA, 1489m), InStock(StoreB, 1435m), InStock(StoreC, 1520m)),
+                InStock(StoreA, 1489m), InStock(StoreB, 1435m), InStock(StoreC, 1520m))
+            .Describe(MediumLine, MediumDescription, MediumAttributes),
+        Product(29, "Royal Canin Medium Adult, сухий корм для собак, 15 кг", "Royal Canin", DogFood, 15m, PackUnit.Kg,
+                InStock(StoreA, 4590m), InStock(StoreB, 4390m), InStock(StoreC, 4475m))
+            .Describe(MediumLine, MediumDescription, MediumAttributes),
         Product(6, "Brit Premium by Nature Adult M з куркою, 3 кг", "Brit", DogFood, 3m, PackUnit.Kg,
-            InStock(StoreA, 579m), InStock(StoreB, 612m)),
+                InStock(StoreA, 579m), InStock(StoreB, 612m))
+            .Describe(null, null, ("Тип корму", "Сухий"), ("Розмір породи", "Середні"), ("Основний смак", "Курка")),
         Product(7, "Optimeal для собак середніх порід, індичка, 4 кг", "Optimeal", DogFood, 4m, PackUnit.Kg,
-            InStock(StoreA, 699m), InStock(StoreB, 645m, oldPrice: 719m), InStock(StoreC, 672m)),
+                InStock(StoreA, 699m), InStock(StoreB, 645m, oldPrice: 719m), InStock(StoreC, 672m))
+            .Describe(null, null, ("Тип корму", "Сухий"), ("Розмір породи", "Середні"), ("Основний смак", "Індичка")),
         Product(8, "Pedigree вологий корм з яловичиною, 100 г", "Pedigree", DogFood, 100m, PackUnit.G,
-            InStock(StoreA, 21m), InStock(StoreB, 23m), InStock(StoreC, 19m)),
+                InStock(StoreA, 21m), InStock(StoreB, 23m), InStock(StoreC, 19m))
+            .Describe(null, null, ("Тип корму", "Вологий"), ("Вік тварини", "Дорослі"), ("Основний смак", "Яловичина")),
 
         // Ласощі
         Product(9, "Dreamies подушечки з куркою для котів, 60 г", "Dreamies", Treats, 60m, PackUnit.G,
@@ -121,6 +154,30 @@ internal static class SeedData
         Product(26, "8in1 Excel Calcium для собак, 155 табл.", "8in1", Vitamins, 155m, PackUnit.Pcs,
             InStock(StoreA, 349m), InStock(StoreB, 359m), InStock(StoreC, 335m)),
     ];
+
+    private const string IndoorLine = "royal-canin-indoor-27";
+    private const string IndoorDescription =
+        "Повнораціонний сухий корм для дорослих котів, які живуть у приміщенні. Допомагає зменшити запах " +
+        "котячого туалету й утворення грудок шерсті, підтримує здорову вагу при помірній активності.";
+    private static readonly (string, string)[] IndoorAttributes =
+        [("Тип корму", "Сухий"), ("Вік тварини", "Дорослі коти 1–7 років"), ("Особливості", "Для котів, що живуть у приміщенні")];
+
+    private const string MediumLine = "royal-canin-medium-adult";
+    private const string MediumDescription =
+        "Повнораціонний сухий корм для дорослих собак середніх порід (11–25 кг). Підтримує природний захист організму " +
+        "та здоров'я шкіри й шерсті.";
+    private static readonly (string, string)[] MediumAttributes =
+        [("Тип корму", "Сухий"), ("Розмір породи", "Середні, 11–25 кг"), ("Вік тварини", "Дорослі собаки 1–7 років")];
+
+    /// <summary>Adds product-page details: variant line, description and characteristics.</summary>
+    private static ProductEntity Describe(
+        this ProductEntity product, string? lineKey, string? description, params (string Name, string Value)[] attributes)
+    {
+        product.LineKey = lineKey;
+        product.Description = description;
+        product.Attributes = attributes.Select(a => new ProductAttribute(a.Name, a.Value)).ToList();
+        return product;
+    }
 
     private static CategoryEntity Category(int id, string slug, string name) => new()
     {

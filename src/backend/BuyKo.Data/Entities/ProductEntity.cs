@@ -26,5 +26,14 @@ public sealed class ProductEntity
 
     public string? Description { get; set; }
 
+    /// <summary>
+    /// Groups pack-size variants of one product line (e.g. "royal-canin-indoor-27" for 400 г / 2 кг / 10 кг).
+    /// Each variant is still a separate product with its own offers. Null when the product has no variants.
+    /// </summary>
+    public string? LineKey { get; set; }
+
+    /// <summary>Characteristics in display order.</summary>
+    public List<ProductAttribute> Attributes { get; set; } = [];
+
     public List<OfferEntity> Offers { get; set; } = [];
 }

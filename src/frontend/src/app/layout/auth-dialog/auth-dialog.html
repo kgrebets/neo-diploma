@@ -1,0 +1,83 @@
+<dialog #dialog class="dialog" aria-labelledby="auth-dialog-title" (click)="onDialogClick($event)">
+  <div class="panel">
+    <button type="button" class="panel__close" aria-label="Закрити" (click)="close()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+
+    @if (mode() === 'profile') {
+      <h2 id="auth-dialog-title" class="panel__title">Профіль</h2>
+      @if (auth.user(); as user) {
+        <div class="profile">
+          <span class="profile__name">{{ user.name }}</span>
+          <span class="profile__email">{{ user.email }}</span>
+        </div>
+      }
+      <button type="button" class="bk-btn-primary panel__submit" (click)="logout()">Вийти</button>
+    } @else {
+      <h2 id="auth-dialog-title" class="panel__title">{{ mode() === 'login' ? 'Вхід' : 'Реєстрація' }}</h2>
+
+      <div class="switch">
+        <button type="button" class="switch__option" [class.is-active]="mode() === 'login'" [attr.aria-pressed]="mode() === 'login'" (click)="switchTo('login')">Вхід</button>
+        <button type="button" class="switch__option" [class.is-active]="mode() === 'register'" [attr.aria-pressed]="mode() === 'register'" (click)="switchTo('register')">Реєстрація</button>
+      </div>
+
+      @if (mode() === 'login') {
+        <form class="form" novalidate (submit)="submitLogin($event)">
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input id="login-email" type="email" autocomplete="email" [formField]="loginForm.email" aria-describedby="login-email-error" />
+            @if (fieldError(loginForm.email); as message) {
+              <p id="login-email-error" class="field__error">{{ message }}</p>
+            }
+          </div>
+          <div class="field">
+            <label for="login-password">Пароль</label>
+            <input id="login-password" type="password" autocomplete="current-password" [formField]="loginForm.password" aria-describedby="login-password-error" />
+            @if (fieldError(loginForm.password); as message) {
+              <p id="login-password-error" class="field__error">{{ message }}</p>
+            }
+          </div>
+          @if (loginForm().errors()[0]?.message; as message) {
+            <p class="form__error" role="alert">{{ message }}</p>
+          }
+          <button type="submit" class="bk-btn-primary panel__submit" [disabled]="loginForm().submitting()">
+            {{ loginForm().submitting() ? 'Входимо…' : 'Увійти' }}
+          </button>
+        </form>
+      } @else {
+        <form class="form" novalidate (submit)="submitRegister($event)">
+          <div class="field">
+            <label for="register-name">Ім'я</label>
+            <input id="register-name" type="text" autocomplete="name" [formField]="registerForm.name" aria-describedby="register-name-error" />
+            @if (fieldError(registerForm.name); as message) {
+              <p id="register-name-error" class="field__error">{{ message }}</p>
+            }
+          </div>
+          <div class="field">
+            <label for="register-email">Email</label>
+            <input id="register-email" type="email" autocomplete="email" [formField]="registerForm.email" aria-describedby="register-email-error" />
+            @if (fieldError(registerForm.email); as message) {
+              <p id="register-email-error" class="field__error">{{ message }}</p>
+            }
+          </div>
+          <div class="field">
+            <label for="register-password">Пароль</label>
+            <input id="register-password" type="password" autocomplete="new-password" [formField]="registerForm.password" aria-describedby="register-password-hint register-password-error" />
+            <p id="register-password-hint" class="field__hint">Щонайменше 8 символів, літера й цифра</p>
+            @if (fieldError(registerForm.password); as message) {
+              <p id="register-password-error" class="field__error">{{ message }}</p>
+            }
+          </div>
+          @if (registerForm().errors()[0]?.message; as message) {
+            <p class="form__error" role="alert">{{ message }}</p>
+          }
+          <button type="submit" class="bk-btn-primary panel__submit" [disabled]="registerForm().submitting()">
+            {{ registerForm().submitting() ? 'Створюємо акаунт…' : 'Зареєструватися' }}
+          </button>
+        </form>
+      }
+    }
+  </div>
+</dialog>

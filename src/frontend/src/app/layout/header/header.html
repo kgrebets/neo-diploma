@@ -4,34 +4,28 @@
       <app-logo />
     </a>
 
-    <form role="search" class="search" (submit)="search($event, q.value)">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4E5C56" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="7.5" />
-        <path d="M21 21l-4.6-4.6" />
-      </svg>
-      <label for="bk-q" class="sr-only">Пошук товарів</label>
-      <input
-        #q
-        id="bk-q"
-        name="q"
-        type="search"
-        placeholder="Знайти товар для свого улюбленця..."
-        autocomplete="off"
-        [value]="currentQuery()"
-      />
-      <button type="submit" class="search__submit">Знайти</button>
-    </form>
+    <app-search-box />
 
     <div class="header__actions">
-      <!-- Sign-in and the cart page come later (docs/roadmap.md). -->
-      <button type="button" class="bk-btn-ghost" title="Вхід з'явиться згодом">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
-        </svg>
-        Увійти
-      </button>
-      <button type="button" class="bk-btn-ghost header__cart" [attr.aria-label]="cartLabel()" title="Кошик з'явиться згодом">
+      @if (auth.user(); as user) {
+        <button type="button" class="bk-btn-ghost header__user" [attr.aria-label]="'Профіль: ' + user.name" (click)="authDialog.open('profile')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+          </svg>
+          <span class="header__user-name">{{ user.name }}</span>
+        </button>
+      } @else {
+        <button type="button" class="bk-btn-ghost" (click)="authDialog.open('login')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+          </svg>
+          Увійти
+        </button>
+      }
+      <!-- The cart page (with optimization) comes next (docs/roadmap.md, M2). -->
+      <button type="button" class="bk-btn-ghost header__cart" [attr.aria-label]="cartLabel()" title="Сторінка кошика з'явиться згодом">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="9" cy="20.5" r="1.3" />
           <circle cx="18" cy="20.5" r="1.3" />
@@ -44,3 +38,5 @@
     </div>
   </div>
 </header>
+
+<app-auth-dialog #authDialog />

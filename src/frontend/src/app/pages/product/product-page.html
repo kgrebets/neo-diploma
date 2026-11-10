@@ -1,0 +1,90 @@
+<div class="page bk-container">
+  @if (product.hasValue()) {
+    @let p = product.value();
+
+    <nav class="crumbs" aria-label="Навігаційний ланцюжок">
+      <a routerLink="/">Головна</a>
+      <span aria-hidden="true">/</span>
+      <a routerLink="/catalog" [queryParams]="{ category: p.category.slug }">{{ p.category.name }}</a>
+      <span aria-hidden="true">/</span>
+      <span class="crumbs__current" aria-current="page">{{ p.name }}</span>
+    </nav>
+
+    <section class="top">
+      <div class="gallery" [style.background]="galleryColor()">
+        <img [ngSrc]="p.imageUrl" width="320" height="320" [alt]="p.name" priority />
+      </div>
+
+      <div class="info">
+        <div class="info__head">
+          <span class="info__brand">{{ p.brand }} · {{ p.category.name }}</span>
+          <h1 class="info__title">{{ p.name }}</h1>
+          <div class="chips">
+            @for (attribute of p.attributes.slice(0, 2); track attribute.name) {
+              <span class="chip">{{ attribute.value }}</span>
+            }
+            <span class="chip">{{ availability() }}</span>
+          </div>
+        </div>
+
+        @if (p.variants.length > 1) {
+          <fieldset class="variants">
+            <legend class="variants__legend">Фасування</legend>
+            <div class="variants__list">
+              @for (variant of p.variants; track variant.id) {
+                @if (variant.isCurrent) {
+                  <span class="variant variant--current" aria-current="true">
+                    {{ variant.packSize | packSize }}
+                    @if (variant.minPrice !== null) {
+                      <small>від {{ variant.minPrice | uah }}</small>
+                    }
+                  </span>
+                } @else {
+                  <a class="variant" [routerLink]="['/product', variant.id]">
+                    {{ variant.packSize | packSize }}
+                    <small>{{ variant.minPrice !== null ? 'від ' + (variant.minPrice | uah) : 'немає' }}</small>
+                  </a>
+                }
+              }
+            </div>
+          </fieldset>
+        }
+
+        <app-buy-box [product]="p" />
+      </div>
+    </section>
+
+    <app-offers-table class="section" [product]="p" />
+    <app-product-info class="section" [product]="p" />
+
+    @if (similar.hasValue() && similar.value().length > 0) {
+      <section class="section" aria-labelledby="similar-title">
+        <h2 id="similar-title" class="section__title">Схожі товари</h2>
+        <ul class="similar">
+          @for (item of similar.value(); track item.id) {
+            <li><app-product-card [product]="item" /></li>
+          }
+        </ul>
+      </section>
+    }
+  } @else if (notFound()) {
+    <div class="message">
+      <h1 class="message__title">Товар не знайдено</h1>
+      <p>Можливо, його вже немає в жодному з магазинів або посилання застаріло.</p>
+      <a routerLink="/catalog" class="bk-btn-ghost">До каталогу</a>
+    </div>
+  } @else if (product.error()) {
+    <div class="message" role="alert">
+      <p>Не вдалося завантажити товар. Перевірте, чи запущено API.</p>
+      <button type="button" class="bk-btn-ghost" (click)="product.reload()">Спробувати ще</button>
+    </div>
+  } @else {
+    <div class="top" aria-busy="true" aria-label="Завантаження товару">
+      <div class="gallery bk-skeleton"></div>
+      <div class="info">
+        <div class="skeleton-line bk-skeleton"></div>
+        <div class="skeleton-block bk-skeleton"></div>
+      </div>
+    </div>
+  }
+</div>

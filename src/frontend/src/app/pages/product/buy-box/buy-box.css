@@ -1,0 +1,79 @@
+:host {
+  display: block;
+}
+
+.buy {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid var(--bk-color-border-soft);
+  border-radius: 24px;
+  background: #fff;
+}
+
+.buy__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.buy__price {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.buy__label,
+.buy__meta {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bk-color-text-subtle);
+}
+
+.buy__label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.buy__now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.buy__value {
+  font: 700 40px var(--bk-font-display);
+  letter-spacing: -0.03em;
+}
+
+.buy__store {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--bk-color-primary);
+}
+
+.buy__add {
+  width: 100%;
+}
+
+.buy__status {
+  margin: -8px 0 0;
+  min-height: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bk-color-primary);
+}
+
+@media (max-width: 640px) {
+  .buy {
+    padding: 20px;
+  }
+
+  .buy__value {
+    font-size: 32px;
+  }
+}

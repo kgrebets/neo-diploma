@@ -1,0 +1,56 @@
+<section class="offers" aria-labelledby="offers-title">
+  <div class="offers__head">
+    <h2 id="offers-title" class="offers__title">Порівняння цін у магазинах</h2>
+    @if (updatedAt(); as time) {
+      <span class="offers__updated">Оновлено: {{ time }}</span>
+    }
+  </div>
+
+  @if (product().offers.length === 0) {
+    <p class="offers__empty">Жоден із підключених магазинів не продає цей товар.</p>
+  } @else {
+    <div class="offers__scroll" role="region" aria-labelledby="offers-title" tabindex="0">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Магазин</th>
+            <th scope="col">Наявність</th>
+            <th scope="col">Ціна за 1 {{ unit() }}</th>
+            <th scope="col">Ціна</th>
+            <th scope="col"><span class="sr-only">Дія</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (offer of product().offers; track offer.storeId) {
+            <tr [class.is-best]="offer.isBest" [class.is-out]="!offer.inStock">
+              <th scope="row">
+                <div class="store">
+                  <span class="store__mark" aria-hidden="true">{{ storeMark(offer.storeName) }}</span>
+                  <span class="store__text">
+                    <span class="store__name">{{ offer.storeName }}</span>
+                    @if (offer.isBest) {
+                      <span class="store__best">Найвигідніше</span>
+                    }
+                  </span>
+                </div>
+              </th>
+              <td class="availability">{{ offer.inStock ? 'В наявності' : 'Немає в наявності' }}</td>
+              <td>{{ offer.unitPrice | uah }}</td>
+              <td class="price">
+                {{ offer.price | uah }}
+                @if (offer.inStock && overBest(offer.price) > 0) {
+                  <span class="price__diff">+{{ overBest(offer.price) | uah }}</span>
+                }
+              </td>
+              <td class="action">
+                <a [href]="offer.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Відкрити товар у ' + offer.storeName + ' (нова вкладка)'">
+                  У магазин ↗
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

@@ -79,6 +79,41 @@ public sealed class CatalogApiTests(WebApplicationFactory<Program> factory) : IC
     }
 
     [Fact]
+    public async Task ProductById_ReturnsVariantsAndUnitPrices_ForDemoLine()
+    {
+        var product = await _client.GetFromJsonAsync<ProductDetailsDto>("/api/v1/products/1");
+
+        Assert.NotNull(product);
+        Assert.Equal("kg", product.UnitPriceBase);
+        Assert.Equal(299m, product.Offers.Single(o => o.IsBest).UnitPrice);
+        Assert.Equal(3, product.Variants.Count);
+        Assert.Single(product.Variants, v => v.IsCurrent && v.Id == 1);
+        Assert.NotEmpty(product.Attributes);
+    }
+
+    [Fact]
+    public async Task Similar_ReturnsOtherProductsOfTheCategory()
+    {
+        var similar = await _client.GetFromJsonAsync<List<ProductListItemDto>>("/api/v1/products/1/similar");
+
+        // Cat food minus the Indoor 27 line (ids 1, 27, 28): closest in price to 598 ₴ first, unavailable last.
+        Assert.NotNull(similar);
+        Assert.Equal(new[] { 2, 3, 4 }, similar.Select(p => p.Id));
+    }
+
+    [Theory]
+    [InlineData("/api/v1/products/999999/similar", HttpStatusCode.NotFound)]
+    [InlineData("/api/v1/products/1/similar?limit=0", HttpStatusCode.BadRequest)]
+    [InlineData("/api/v1/products/1/similar?limit=13", HttpStatusCode.BadRequest)]
+    public async Task Similar_InvalidRequests(string url, HttpStatusCode expected)
+    {
+        var response = await _client.GetAsync(url);
+
+        Assert.Equal(expected, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
     public async Task ProductById_Unknown_Returns404ProblemDetails()
     {
         var response = await _client.GetAsync("/api/v1/products/999999");

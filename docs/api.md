@@ -86,30 +86,95 @@
   "category": { "id": 1, "slug": "cat-food", "name": "Корм для котів" },
   "imageUrl": "/images/categories/cat-food.svg",
   "packSize": { "value": 2, "unit": "kg" },
-  "description": null,
+  "description": "Повнораціонний сухий корм для дорослих котів…",
+  "minPrice": 598,
+  "maxPrice": 689,
+  "unitPriceBase": "kg",
+  "attributes": [ { "name": "Тип корму", "value": "Сухий" }, { "name": "Вік тварини", "value": "Дорослі коти 1–7 років" } ],
+  "variants": [
+    { "id": 27, "packSize": { "value": 400, "unit": "g" }, "minPrice": 185, "isCurrent": false },
+    { "id": 1, "packSize": { "value": 2, "unit": "kg" }, "minPrice": 598, "isCurrent": true },
+    { "id": 28, "packSize": { "value": 10, "unit": "kg" }, "minPrice": 2745, "isCurrent": false }
+  ],
   "offers": [
-    { "storeId": 3, "storeName": "Магазин C", "price": 598, "oldPrice": 649, "inStock": true,
+    { "storeId": 3, "storeName": "Магазин C", "price": 598, "unitPrice": 299, "oldPrice": 649, "inStock": true,
       "url": "https://store-c.example/products/1", "updatedAt": "2026-11-09T06:00:00+00:00", "isBest": true },
-    { "storeId": 2, "storeName": "Магазин B", "price": 642, "oldPrice": null, "inStock": true,
+    { "storeId": 2, "storeName": "Магазин B", "price": 642, "unitPrice": 321, "oldPrice": null, "inStock": true,
       "url": "https://store-b.example/products/1", "updatedAt": "2026-11-09T06:00:00+00:00", "isBest": false }
   ]
 }
 ```
 
+- `minPrice` / `maxPrice` — діапазон цін серед пропозицій у наявності (`null`, якщо в наявності немає ніде).
+- `unitPrice` — ціна за базову одиницю `unitPriceBase`: `kg` (для кг і г), `l` (для л і мл) або `pcs` (за штуку).
+  Дає змогу порівнювати різні фасування.
+- `variants` — фасування однієї лінійки товару (від меншого), поточне позначене `isCurrent`. Кожне фасування —
+  окремий товар зі своїми пропозиціями. Порожній список, якщо інших фасувань немає.
+- `attributes` — характеристики в порядку показу.
+
+### ✅ `GET /products/{id}/similar?limit=4`
+
+Альтернативи для сторінки товару: інші товари тієї ж категорії, без фасувань цього ж товару; спершу ті, що є
+в наявності й найближчі за ціною. `limit` 1–12 (за замовчуванням 4). Відповідь — масив карток, як `items`
+у `GET /products`. 404, якщо товару немає.
+
+### ✅ `GET /autocomplete?q=&limit=7`
+
+Підказки для пошуку в хедері. `q` — 3–100 символів (коротше — 400), `limit` — кількість товарів, 1–10 (за замовчуванням 7).
+Категорії (до 3), у назві яких є текст, і товари, де текст є в назві чи бренді: спершу ті, що з нього починаються.
+Фронтенд надсилає запит через 300 мс після останнього натискання клавіші.
+
+```json
+{
+  "categories": [ { "id": 1, "slug": "cat-food", "name": "Корм для котів" } ],
+  "products": [
+    { "id": 1, "name": "Royal Canin Indoor 27, сухий корм для котів, 2 кг", "brand": "Royal Canin",
+      "imageUrl": "/images/categories/cat-food.svg", "minPrice": 598 }
+  ]
+}
+```
+
+## Автентифікація
+
+Сесія — HttpOnly-cookie `buyko.auth` (SameSite=Strict, 14 днів із продовженням), її ставить і знімає API.
+Фронтенд токенів не бачить і не зберігає. Користувачі поки живуть у пам'яті: реєстрації зникають після
+перезапуску API, а демо-акаунт `kostya@gmail.com` / `Qwerty123` із `SeedData` є завжди.
+
+Відповідь із користувачем (`UserDto`): `{ "id": 1, "email": "kostya@gmail.com", "name": "Костя" }`.
+
+### ✅ `POST /auth/register`
+
+Тіло: `{ "email", "password", "name" }`. Одразу виконує вхід.
+
+- `email` — коректний, до 254 символів; зберігається в нижньому регістрі.
+- `password` — 8–100 символів, хоча б одна літера й одна цифра.
+- `name` — 2–50 символів.
+
+201 + `UserDto`; 400 — помилки валідації в `errors`, ключі — назви полів JSON (`email`, `password`, `name`);
+409 — email уже зареєстровано.
+
+### ✅ `POST /auth/login`
+
+Тіло: `{ "email", "password" }`. 200 + `UserDto` і cookie; 401 «Невірний email або пароль»
+(не уточнюємо, що саме не так).
+
+### ✅ `POST /auth/logout`
+
+204, cookie видаляється.
+
+### ✅ `GET /auth/me`
+
+200 + `UserDto`; 401, якщо сесії немає або акаунт зник (наприклад, після перезапуску API).
+
 ## Заплановано
 
 | Статус | Ендпоінт | Опис |
 |---|---|---|
-| ⏳ | `GET /autocomplete?q=&limit=7` | Підказки в пошуку: товари (з мінімальною ціною), категорії, бренди |
 | ⏳ | `POST /optimize` | Оптимізація кошика, без стану (контракт нижче) |
 | ⏳ | `GET /cart` | Серверний кошик залогіненого користувача |
 | ⏳ | `PUT /cart/items/{productId}` `{ quantity }` | Додати товар або змінити кількість (ідемпотентно) |
 | ⏳ | `DELETE /cart/items/{productId}`, `DELETE /cart` | Прибрати позицію, очистити кошик |
 | ⏳ | `POST /cart/merge` `{ items }` | Злити гостьовий кошик (localStorage) із серверним після входу |
-| ⏳ | `POST /auth/register` `{ email, name, password }` | Реєстрація |
-| ⏳ | `POST /auth/login` `{ email, password }` | Вхід, у відповідь токени |
-| ⏳ | `POST /auth/refresh`, `POST /auth/logout` | Оновити access-токен, відкликати refresh-токен |
-| ⏳ | `GET /auth/me` | Поточний користувач (ім'я в хедері) |
 | ⏳ | `POST /auth/request-password-reset` `{ email }` | Лист для скидання пароля; завжди 202 |
 | ⏳ | `POST /auth/reset-password` `{ email, token, newPassword }` | Новий пароль за токеном з листа |
 | ⏳ | `GET /go/{offerId}` | Редирект 302 у магазин із записом переходу (метрики) |

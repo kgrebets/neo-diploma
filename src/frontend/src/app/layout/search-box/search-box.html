@@ -1,0 +1,82 @@
+<form role="search" class="search" (submit)="submit($event)">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4E5C56" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="11" cy="11" r="7.5" />
+    <path d="M21 21l-4.6-4.6" />
+  </svg>
+  <label for="bk-q" class="sr-only">Пошук товарів</label>
+  <input
+    #input
+    id="bk-q"
+    name="q"
+    type="search"
+    placeholder="Знайти товар для свого улюбленця..."
+    autocomplete="off"
+    role="combobox"
+    aria-autocomplete="list"
+    aria-controls="bk-suggestions"
+    [attr.aria-expanded]="expanded() && hasOptions()"
+    [attr.aria-activedescendant]="expanded() && activeIndex() >= 0 ? optionId(activeIndex()) : null"
+    [value]="query()"
+    (input)="onInput(input.value)"
+    (keydown)="onKeydown($event)"
+    (focus)="open.set(true)"
+    (blur)="close()"
+  />
+  <button type="submit" class="search__submit">Знайти</button>
+
+  @if (expanded()) {
+    @if (hasOptions()) {
+      <div id="bk-suggestions" class="suggestions" role="listbox" aria-label="Підказки пошуку">
+        @if (categoryOptions().length > 0) {
+          <div role="group" aria-labelledby="bk-suggestions-categories">
+            <div id="bk-suggestions-categories" class="suggestions__label" role="presentation">Категорії</div>
+            @for (option of categoryOptions(); track option.key; let index = $index) {
+              <div
+                role="option"
+                class="suggestions__option"
+                [id]="optionId(index)"
+                [class.is-active]="activeIndex() === index"
+                [attr.aria-selected]="activeIndex() === index"
+                (mousedown)="$event.preventDefault()"
+                (mouseenter)="activeIndex.set(index)"
+                (click)="select(option)"
+              >
+                <span class="suggestions__name">{{ option.label }}</span>
+                <span class="suggestions__meta">Категорія</span>
+              </div>
+            }
+          </div>
+        }
+        @if (productOptions().length > 0) {
+          <div role="group" aria-labelledby="bk-suggestions-products">
+            <div id="bk-suggestions-products" class="suggestions__label" role="presentation">Товари</div>
+            @for (option of productOptions(); track option.key; let i = $index) {
+              @let index = categoryOptions().length + i;
+              <div
+                role="option"
+                class="suggestions__option"
+                [id]="optionId(index)"
+                [class.is-active]="activeIndex() === index"
+                [attr.aria-selected]="activeIndex() === index"
+                (mousedown)="$event.preventDefault()"
+                (mouseenter)="activeIndex.set(index)"
+                (click)="select(option)"
+              >
+                <span class="suggestions__name">{{ option.label }}</span>
+                @if (option.minPrice !== null) {
+                  <span class="suggestions__meta">від {{ option.minPrice | uah }}</span>
+                } @else {
+                  <span class="suggestions__meta suggestions__meta--muted">немає</span>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="suggestions" role="status">
+        <p class="suggestions__empty">Нічого не знайдено</p>
+      </div>
+    }
+  }
+</form>

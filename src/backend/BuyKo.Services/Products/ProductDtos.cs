@@ -19,19 +19,30 @@ public sealed record ProductListItemDto(
 public sealed record CategoryRefDto(int Id, string Slug, string Name);
 
 /// <summary>One store's offer on the product page.</summary>
+/// <param name="UnitPrice">Price per base unit of the product (see <see cref="ProductDetailsDto.UnitPriceBase"/>).</param>
 /// <param name="IsBest">True for the lowest in-stock price; several offers can share it.</param>
 /// <param name="UpdatedAt">When the price was last checked in the store.</param>
 public sealed record OfferDto(
     int StoreId,
     string StoreName,
     decimal Price,
+    decimal UnitPrice,
     decimal? OldPrice,
     bool InStock,
     string Url,
     DateTimeOffset UpdatedAt,
     bool IsBest);
 
-/// <summary>Product page: product data plus every store's offer (in stock first, cheapest first).</summary>
+public sealed record ProductAttributeDto(string Name, string Value);
+
+/// <summary>Another pack size of the same product line (the current product is included).</summary>
+public sealed record ProductVariantDto(int Id, PackSizeDto PackSize, decimal? MinPrice, bool IsCurrent);
+
+/// <summary>Product page: product data, pack-size variants and every store's offer (in stock first, cheapest first).</summary>
+/// <param name="MinPrice">Lowest in-stock price; null when no store has it in stock.</param>
+/// <param name="MaxPrice">Highest in-stock price; null when no store has it in stock.</param>
+/// <param name="UnitPriceBase">Base unit of <see cref="OfferDto.UnitPrice"/>: "kg", "l" or "pcs".</param>
+/// <param name="Variants">Pack sizes of the line, smallest first; empty when the product has no variants.</param>
 public sealed record ProductDetailsDto(
     int Id,
     string Name,
@@ -40,4 +51,9 @@ public sealed record ProductDetailsDto(
     string ImageUrl,
     PackSizeDto PackSize,
     string? Description,
+    decimal? MinPrice,
+    decimal? MaxPrice,
+    string UnitPriceBase,
+    IReadOnlyList<ProductAttributeDto> Attributes,
+    IReadOnlyList<ProductVariantDto> Variants,
     IReadOnlyList<OfferDto> Offers);

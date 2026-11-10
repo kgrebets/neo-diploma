@@ -1,21 +1,28 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { CartStore } from '../../../core/cart/cart-store';
 import { ProductListItem } from '../../../core/models/api.models';
+import { QuantityStepper } from '../../../shared/cart/quantity-stepper';
 import { pluralUk } from '../../../shared/format/plural';
 import { UahPipe } from '../../../shared/format/uah.pipe';
 
-/** Product card: "від 598 ₴ · у 3 магазинах". */
+/** Product card: "від 598 ₴ · у 3 магазинах", link to the product page, add-to-cart control. */
 @Component({
   selector: 'app-product-card',
-  imports: [NgOptimizedImage, UahPipe],
+  imports: [NgOptimizedImage, RouterLink, QuantityStepper, UahPipe],
   templateUrl: './product-card.html',
   styleUrl: './product-card.css',
 })
 export class ProductCard {
+  protected readonly cart = inject(CartStore);
+
   readonly product = input.required<ProductListItem>();
 
   /** Load the image eagerly with high priority; set for cards in the first row (LCP candidates). */
   readonly priority = input(false);
+
+  protected readonly inCart = computed(() => this.cart.quantityOf(this.product().id));
 
   protected readonly storesLabel = computed(() => {
     const count = this.product().offersCount;

@@ -56,12 +56,30 @@ export interface Offer {
   storeId: number;
   storeName: string;
   price: number;
+  /** Price per base unit of the product (`ProductDetails.unitPriceBase`). */
+  unitPrice: number;
   oldPrice: number | null;
   inStock: boolean;
   url: string;
   /** ISO 8601, UTC: when the price was last checked. */
   updatedAt: string;
   isBest: boolean;
+}
+
+export type UnitPriceBase = 'kg' | 'l' | 'pcs';
+
+/** ProductAttributeDto: a characteristic, e.g. «Тип корму: Сухий». */
+export interface ProductAttribute {
+  name: string;
+  value: string;
+}
+
+/** ProductVariantDto: another pack size of the same product line (the current one included). */
+export interface ProductVariant {
+  id: number;
+  packSize: PackSize;
+  minPrice: number | null;
+  isCurrent: boolean;
 }
 
 /** ProductDetailsDto: product page. */
@@ -73,6 +91,14 @@ export interface ProductDetails {
   imageUrl: string;
   packSize: PackSize;
   description: string | null;
+  /** Lowest / highest in-stock price; null when no store has it in stock. */
+  minPrice: number | null;
+  maxPrice: number | null;
+  unitPriceBase: UnitPriceBase;
+  attributes: ProductAttribute[];
+  /** Pack sizes of the line, smallest first; empty when there are no variants. */
+  variants: ProductVariant[];
+  /** In stock first, cheapest first. */
   offers: Offer[];
 }
 
@@ -82,6 +108,48 @@ export interface PagedResult<T> {
   page: number;
   limit: number;
   totalCount: number;
+}
+
+/** CategorySuggestionDto. */
+export interface CategorySuggestion {
+  id: number;
+  slug: string;
+  name: string;
+}
+
+/** ProductSuggestionDto. */
+export interface ProductSuggestion {
+  id: number;
+  name: string;
+  brand: string;
+  imageUrl: string;
+  minPrice: number | null;
+}
+
+/** SuggestionsDto: GET /api/v1/autocomplete. */
+export interface Suggestions {
+  categories: CategorySuggestion[];
+  products: ProductSuggestion[];
+}
+
+/** UserDto: the signed-in user. */
+export interface User {
+  id: number;
+  email: string;
+  name: string;
+}
+
+/** POST /api/v1/auth/login body. */
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+/** POST /api/v1/auth/register body. */
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  name: string;
 }
 
 /** Query parameters of GET /api/v1/products. */
