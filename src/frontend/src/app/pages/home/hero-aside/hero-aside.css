@@ -1,0 +1,117 @@
+/* The host is the side column of the home page's promo row. */
+:host {
+  flex: 1 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.promo-card {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 210px;
+  padding: 28px;
+  border-radius: 28px;
+  background: var(--bk-color-accent-soft);
+  color: var(--bk-color-text);
+  text-decoration: none;
+}
+
+.promo-card:hover {
+  color: var(--bk-color-text);
+}
+
+.promo-card__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding-right: 96px;
+}
+
+.promo-card__tag {
+  padding: 6px 12px;
+  border-radius: var(--bk-radius-pill);
+  background: #fff;
+  font: 700 12px var(--bk-font-body);
+  color: var(--bk-color-accent-text);
+}
+
+.promo-card__title {
+  font: 600 21px/1.25 var(--bk-font-display);
+  letter-spacing: -0.02em;
+}
+
+.promo-card__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 15px var(--bk-font-body);
+}
+
+.promo-card__art {
+  position: absolute;
+  top: 22px;
+  right: 18px;
+}
+
+.how-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 210px;
+  padding: 28px;
+  border: 1px solid var(--bk-color-border-soft);
+  border-radius: 28px;
+  background: #fff;
+  scroll-margin-top: var(--bk-header-offset);
+}
+
+.how-card__title {
+  margin: 0;
+  font: 600 18px var(--bk-font-display);
+  letter-spacing: -0.02em;
+}
+
+.how-card__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 600 15px/1.35 var(--bk-font-body);
+  color: #2f3d37;
+}
+
+.how-card__steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.how-card__num {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--bk-radius-pill);
+  background: var(--bk-color-primary-soft);
+  color: var(--bk-color-primary);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.how-card__num--active {
+  background: var(--bk-color-primary);
+  color: #fff;
+}

@@ -1,0 +1,12 @@
+import { Routes } from '@angular/router';
+import { Home } from './pages/home/home';
+
+export const routes: Routes = [
+  { path: '', component: Home, title: 'BuyKo — порівняння цін на товари для тварин' },
+  {
+    path: 'catalog',
+    loadComponent: () => import('./pages/catalog/catalog').then((m) => m.Catalog),
+    title: 'Каталог — BuyKo',
+  },
+  { path: '**', redirectTo: '' },
+];

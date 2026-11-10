@@ -1,0 +1,76 @@
+<section class="catalog bk-container" aria-labelledby="catalog-title">
+  <header class="catalog__head">
+    <h1 id="catalog-title" class="catalog__title">{{ title() }}</h1>
+    <p class="catalog__count" aria-live="polite">{{ foundLabel() }}</p>
+  </header>
+
+  @if (categories.hasValue()) {
+    <nav class="chips" aria-label="Категорії">
+      <a
+        class="chip"
+        [class.chip--active]="!category()"
+        [attr.aria-current]="!category() ? 'page' : null"
+        [routerLink]="[]"
+        [queryParams]="{ category: null, page: null }"
+        queryParamsHandling="merge"
+      >
+        Усі
+      </a>
+      @for (item of categories.value(); track item.id) {
+        <a
+          class="chip"
+          [class.chip--active]="category() === item.slug"
+          [attr.aria-current]="category() === item.slug ? 'page' : null"
+          [routerLink]="[]"
+          [queryParams]="{ category: item.slug, page: null }"
+          queryParamsHandling="merge"
+        >
+          {{ item.name }}
+        </a>
+      }
+    </nav>
+  }
+
+  @if (products.isLoading()) {
+    <ul class="catalog__grid" aria-busy="true" aria-label="Завантаження товарів">
+      @for (placeholder of placeholders; track placeholder) {
+        <li class="catalog__skeleton bk-skeleton"></li>
+      }
+    </ul>
+  } @else if (products.error()) {
+    <div class="catalog__message catalog__message--error" role="alert">
+      <p>Не вдалося завантажити товари. Перевірте, чи запущено API.</p>
+      <button type="button" class="bk-btn-ghost" (click)="products.reload()">Спробувати ще</button>
+    </div>
+  } @else if (products.hasValue()) {
+    @let result = products.value();
+    @if (result.items.length === 0) {
+      <div class="catalog__message">
+        <p>Нічого не знайдено. Спробуйте інший запит або категорію.</p>
+        <a routerLink="/catalog" class="bk-btn-ghost">Показати всі товари</a>
+      </div>
+    } @else {
+      <ul class="catalog__grid">
+        @for (product of result.items; track product.id; let index = $index) {
+          <li><app-product-card [product]="product" [priority]="index < 4" /></li>
+        }
+      </ul>
+
+      @if (totalPages() > 1) {
+        <nav class="pager" aria-label="Сторінки каталогу">
+          @if (currentPage() > 1) {
+            <a class="bk-btn-ghost" [routerLink]="[]" [queryParams]="pageParams(currentPage() - 1)" queryParamsHandling="merge">
+              ← Попередня
+            </a>
+          }
+          <span class="pager__status">Сторінка {{ currentPage() }} з {{ totalPages() }}</span>
+          @if (currentPage() < totalPages()) {
+            <a class="bk-btn-ghost" [routerLink]="[]" [queryParams]="pageParams(currentPage() + 1)" queryParamsHandling="merge">
+              Наступна →
+            </a>
+          }
+        </nav>
+      }
+    }
+  }
+</section>

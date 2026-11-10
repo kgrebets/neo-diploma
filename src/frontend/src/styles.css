@@ -1,0 +1,180 @@
+/*
+ * BuyKo design tokens and global base styles.
+ * Visual reference: docs/design/index.html. Components use these tokens, not raw colors.
+ */
+:root {
+  /* Colors */
+  --bk-color-bg: #f7f8f5;
+  --bk-color-surface: #ffffff;
+  --bk-color-surface-muted: #f3f5f2;
+  --bk-color-surface-hover: #f1f4f0;
+  --bk-color-text: #10231c;
+  --bk-color-text-secondary: #3e4d46;
+  --bk-color-text-muted: #4e5c56;
+  --bk-color-text-subtle: #5a6862;
+  --bk-color-placeholder: #66726c;
+  --bk-color-primary: #17774d;
+  --bk-color-primary-hover: #0f5c3a;
+  --bk-color-primary-soft: #e6f2ea;
+  --bk-color-primary-muted: #b8d6c3;
+  --bk-color-primary-line: #9ccbb0;
+  --bk-color-primary-border: #b9d9c6;
+  --bk-color-border: #e1e6e0;
+  --bk-color-border-soft: #e6eae4;
+  --bk-color-divider: #e9ece7;
+  --bk-color-accent: #f4a261;
+  --bk-color-accent-soft: #fff0de;
+  --bk-color-accent-text: #9a4a12;
+  --bk-color-dark: #10231c;
+  --bk-color-on-dark: #c3d0ca;
+  --bk-color-on-dark-muted: #8fa79c;
+  --bk-color-on-dark-subtle: #a9bab2;
+  --bk-color-danger: #b42318;
+
+  /* Typography */
+  --bk-font-display: 'Unbounded', sans-serif;
+  --bk-font-body: 'Manrope', system-ui, sans-serif;
+
+  /* Shape and effects */
+  --bk-radius-pill: 999px;
+  --bk-radius-card: 26px;
+  --bk-focus-ring: 0 0 0 4px rgb(23 119 77 / 12%);
+  --bk-shadow-raised: 0 22px 40px -18px rgb(16 35 28 / 28%);
+
+  /* Layout */
+  --bk-container-width: 1280px;
+  --bk-gutter: 32px;
+  --bk-header-offset: 104px; /* sticky header height + breathing room, for anchor scrolling */
+}
+
+@media (max-width: 640px) {
+  :root {
+    --bk-gutter: 16px;
+    --bk-header-offset: 160px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bk-color-bg);
+  color: var(--bk-color-text);
+  font-family: var(--bk-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--bk-color-primary);
+}
+
+a:hover {
+  color: var(--bk-color-primary-hover);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--bk-color-primary);
+  outline-offset: 2px;
+}
+
+.bk-container {
+  width: 100%;
+  max-width: var(--bk-container-width);
+  margin-inline: auto;
+  padding-inline: var(--bk-gutter);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Shared buttons */
+.bk-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: var(--bk-radius-pill);
+  background: var(--bk-color-primary);
+  color: #fff;
+  font: 700 16px var(--bk-font-body);
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -10px rgb(23 119 77 / 60%);
+  transition: background 0.2s ease;
+}
+
+.bk-btn-primary:hover {
+  background: var(--bk-color-primary-hover);
+  color: #fff;
+}
+
+.bk-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 20px;
+  border: 1.5px solid var(--bk-color-border);
+  border-radius: var(--bk-radius-pill);
+  background: var(--bk-color-surface);
+  color: var(--bk-color-text);
+  font: 700 15px var(--bk-font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.bk-btn-ghost:hover {
+  background: var(--bk-color-surface-hover);
+  color: var(--bk-color-text);
+}
+
+/* Loading placeholder */
+.bk-skeleton {
+  background: linear-gradient(90deg, #eef1ed 25%, #f7f9f6 50%, #eef1ed 75%);
+  background-size: 200% 100%;
+  animation: bk-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes bk-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

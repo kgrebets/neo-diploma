@@ -1,0 +1,10 @@
+<Project>
+  <!-- Shared settings for all backend projects. Keep per-project .csproj files minimal. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Nullable warnings are bugs: fail the build instead of ignoring them. -->
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    One-click dev run (F5 in Visual Studio / VS Code, or `dotnet run`):
+    the "http" launch profile enables SpaProxy, which starts the Angular dev server
+    (`npm start` in SpaRoot) and redirects the browser to it. See docs/architecture.md.
+  -->
+  <PropertyGroup>
+    <SpaRoot>..\..\frontend\</SpaRoot>
+    <SpaProxyLaunchCommand>npm start</SpaProxyLaunchCommand>
+    <SpaProxyServerUrl>http://localhost:4200</SpaProxyServerUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.SpaProxy" Version="10.0.14" />
+    <PackageReference Include="Scalar.AspNetCore" Version="2.19.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BuyKo.Services\BuyKo.Services.csproj" />
+    <ProjectReference Include="..\BuyKo.Data\BuyKo.Data.csproj" />
+  </ItemGroup>
+
+  <!--
+    First run on a fresh clone: install frontend packages automatically (Debug only).
+    CI / backend-only builds can skip it with -p:SkipFrontendInstall=true.
+  -->
+  <Target Name="EnsureFrontendPackages" BeforeTargets="Build"
+          Condition="'$(Configuration)' == 'Debug' And '$(SkipFrontendInstall)' != 'true' And !Exists('$(SpaRoot)node_modules')">
+    <Exec Command="node --version" ContinueOnError="true" StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="NodeExitCode" />
+    </Exec>
+    <Warning Condition="'$(NodeExitCode)' != '0'" Text="Node.js was not found, so the Angular frontend will not start. Install it from https://nodejs.org and restart the IDE." />
+    <Message Condition="'$(NodeExitCode)' == '0'" Importance="high" Text="Installing frontend packages (npm install), first run only..." />
+    <Exec Condition="'$(NodeExitCode)' == '0'" WorkingDirectory="$(SpaRoot)" Command="npm install" />
+  </Target>
+
+</Project>

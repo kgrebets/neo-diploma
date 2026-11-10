@@ -1,0 +1,52 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // F5: builds and starts the API on :5080. SpaProxy then starts the Angular dev server
+      // (`npm start`, :4200) and the browser is redirected to the app.
+      "name": "BuyKo: API + Angular",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-backend",
+      "program": "${workspaceFolder}/src/backend/BuyKo.Api/bin/Debug/net10.0/BuyKo.Api.dll",
+      "cwd": "${workspaceFolder}/src/backend/BuyKo.Api",
+      "stopAtEntry": false,
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5080",
+        "ASPNETCORE_HOSTINGSTARTUPASSEMBLIES": "Microsoft.AspNetCore.SpaProxy"
+      },
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
+      }
+    },
+    {
+      // API alone, opens the interactive API docs (Scalar).
+      "name": "BuyKo: API only (Scalar)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-backend",
+      "program": "${workspaceFolder}/src/backend/BuyKo.Api/bin/Debug/net10.0/BuyKo.Api.dll",
+      "cwd": "${workspaceFolder}/src/backend/BuyKo.Api",
+      "stopAtEntry": false,
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5080"
+      },
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+        "uriFormat": "%s/scalar"
+      }
+    },
+    {
+      // TypeScript breakpoints: start "BuyKo: API + Angular" first, then this one.
+      "name": "Angular: debug in Edge",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:4200",
+      "webRoot": "${workspaceFolder}/src/frontend"
+    }
+  ]
+}

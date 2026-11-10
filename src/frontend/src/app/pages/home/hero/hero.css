@@ -1,0 +1,170 @@
+/* The host is the main promo banner (a flex item of the home page's promo row). */
+:host {
+  flex: 999 1 640px;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  padding: 52px 40px 40px 56px;
+  border-radius: 32px;
+  background: var(--bk-color-primary-soft);
+}
+
+.hero__copy {
+  flex: 1 1 360px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.hero__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--bk-radius-pill);
+  background: #fff;
+  font: 700 13px var(--bk-font-body);
+  color: var(--bk-color-primary);
+}
+
+.hero__title {
+  margin: 0;
+  font: 700 46px/1.08 var(--bk-font-display);
+  letter-spacing: -0.03em;
+}
+
+.hero__accent {
+  color: var(--bk-color-primary);
+}
+
+.hero__lead {
+  margin: 0;
+  max-width: 420px;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--bk-color-text-secondary);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 4px;
+}
+
+.hero__link {
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--bk-color-primary-line);
+  color: var(--bk-color-text);
+  font: 700 15px var(--bk-font-body);
+  text-decoration: none;
+}
+
+.hero__dots {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.hero__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--bk-radius-pill);
+  background: var(--bk-color-primary-muted);
+}
+
+.hero__dot--active {
+  width: 28px;
+  background: var(--bk-color-primary);
+}
+
+.hero__visual {
+  flex: 1 1 340px;
+  max-width: 420px;
+  min-width: 0;
+  position: relative;
+  margin-left: auto;
+}
+
+.hero__illustration {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Floating price comparison card */
+.compare-card {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 236px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 20px 44px -18px rgb(16 35 28 / 35%);
+}
+
+.compare-card__title {
+  font: 700 13px/1.35 var(--bk-font-body);
+}
+
+.compare-card__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 600 13px var(--bk-font-body);
+}
+
+.compare-card__row {
+  display: flex;
+  justify-content: space-between;
+  color: var(--bk-color-text-subtle);
+}
+
+.compare-card__row--best {
+  align-items: center;
+  margin: 0 -10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bk-color-primary-soft);
+  color: var(--bk-color-primary-hover);
+  font-weight: 800;
+}
+
+.compare-card__note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 12px var(--bk-font-body);
+  color: var(--bk-color-primary);
+}
+
+@media (max-width: 640px) {
+  :host {
+    padding: 32px 24px;
+    border-radius: 24px;
+  }
+
+  .hero__title {
+    font-size: 32px;
+  }
+
+  .hero__lead {
+    font-size: 16px;
+  }
+
+  .compare-card {
+    width: 200px;
+    padding: 12px;
+  }
+}

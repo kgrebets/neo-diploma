@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>BuyKo — головна сторінка</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F8F5;color:#10231C;font-family:'Manrope',system-ui,sans-serif}
+a{color:#17774D}a:hover{color:#0F5C3A}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.bk-search{border:1.5px solid #E1E6E0;transition:border-color .2s ease,box-shadow .2s ease}
+.bk-search:focus-within{border-color:#17774D;box-shadow:0 0 0 4px rgba(23,119,77,.12)}
+.bk-search input::placeholder{color:#66726C}
+.bk-search input:focus{outline:none}
+.bk-primary{background:#17774D;transition:background .2s ease}
+.bk-primary:hover{background:#0F5C3A}
+.bk-ghost{background:#FFFFFF;transition:background .2s ease}
+.bk-ghost:hover{background:#F1F4F0}
+.bk-cat{border:1px solid #E6EAE4;transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.bk-cat:hover,.bk-cat.is-hover{transform:translateY(-6px);box-shadow:0 22px 40px -18px rgba(16,35,28,.28);border-color:#B9D9C6}
+.bk-cat-art svg{transition:transform .3s ease}
+.bk-cat:hover .bk-cat-art svg,.bk-cat.is-hover .bk-cat-art svg{transform:scale(1.07)}
+.bk-cat-arrow{background:#F1F4F0;color:#10231C;transition:background .25s ease,color .25s ease}
+.bk-cat:hover .bk-cat-arrow,.bk-cat.is-hover .bk-cat-arrow{background:#17774D;color:#FFFFFF}
+.bk-foot a{color:#C3D0CA;text-decoration:none}
+.bk-foot a:hover{color:#FFFFFF}
+.bk-social{background:rgba(255,255,255,.08);color:#FFFFFF;transition:background .2s ease}
+.bk-social:hover{background:#17774D}
+</style>
+</head>
+<body>
+
+<div style="width: 100%; min-height: 100%; background: #F7F8F5; box-sizing: border-box">
+
+<!-- ============ HEADER ============ -->
+<header style="background: #FFFFFF; border-bottom: 1px solid #E9ECE7; position: sticky; top: 0; z-index: 10">
+<div style="max-width: 1280px; margin: 0 auto; padding: 16px 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px">
+<a href="#" aria-label="BuyKo — на головну" style="display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0">
+<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#17774D"></rect><ellipse cx="20" cy="24.5" rx="7" ry="6" fill="#FFFFFF"></ellipse><circle cx="12.4" cy="17.4" r="2.7" fill="#FFFFFF"></circle><circle cx="17.3" cy="12.8" r="2.7" fill="#FFFFFF"></circle><circle cx="22.7" cy="12.8" r="2.7" fill="#FFFFFF"></circle><circle cx="27.6" cy="17.4" r="2.7" fill="#FFFFFF"></circle></svg>
+<span style="font-family: 'Unbounded', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: -0.02em; color: #10231C">Buy<span style="color: #17774D">Ko</span></span>
+</a>
+
+<form role="search" class="bk-search" style="flex: 1 1 380px; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 6px 0 20px; box-sizing: border-box; background: #F3F5F2; border-radius: 999px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4E5C56" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"></circle><path d="M21 21l-4.6-4.6"></path></svg>
+<label for="bk-q" class="sr-only">Пошук товарів</label>
+<input id="bk-q" type="search" placeholder="Знайти товар для свого улюбленця..." style="flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font: 500 16px 'Manrope', sans-serif; color: #10231C">
+<button type="submit" class="bk-primary" style="height: 44px; padding: 0 22px; border: 0; border-radius: 999px; color: #FFFFFF; font: 700 15px 'Manrope', sans-serif; cursor: pointer">Знайти</button>
+</form>
+
+<div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0">
+<button type="button" class="bk-ghost" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 1.5px solid #E1E6E0; border-radius: 999px; font: 700 15px 'Manrope', sans-serif; color: #10231C; cursor: pointer">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path></svg>
+Увійти
+</button>
+<a href="#" aria-label="Кошик, 3 товари" class="bk-ghost" style="position: relative; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 1.5px solid #E1E6E0; border-radius: 999px; color: #10231C; box-sizing: border-box">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20.5" r="1.3"></circle><circle cx="18" cy="20.5" r="1.3"></circle><path d="M2 3h3l2.4 11.6a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.5L21.5 7H6"></path></svg>
+<span style="position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #F4A261; border: 2px solid #FFFFFF; color: #10231C; font: 800 12px/18px 'Manrope', sans-serif; text-align: center">3</span>
+</a>
+</div>
+</div>
+</header>
+
+<main>
+<!-- ============ HERO ============ -->
+<section aria-label="Промо" style="max-width: 1280px; margin: 0 auto; padding: 32px 32px 0; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 24px">
+
+<!-- main banner -->
+<div style="flex: 999 1 640px; min-width: 0; position: relative; overflow: hidden; background: #E6F2EA; border-radius: 32px; padding: 52px 40px 40px 56px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+<div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 24px">
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: #FFFFFF; font: 700 13px 'Manrope', sans-serif; color: #17774D">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+Порівнюємо ціни в 3 інтернет-магазинах
+</span>
+<h1 style="margin: 0; font-family: 'Unbounded', sans-serif; font-weight: 700; font-size: 46px; line-height: 1.08; letter-spacing: -0.03em; color: #10231C">Купуй розумно. <span style="color: #17774D">Заощаджуй більше!</span></h1>
+<p style="margin: 0; max-width: 420px; font-size: 18px; line-height: 1.55; color: #3E4D46">Порівнюй ціни в різних магазинах та знаходь найвигідніші пропозиції для своїх улюбленців</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 4px">
+<a href="#categories" class="bk-primary" style="display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 28px; border-radius: 999px; color: #FFFFFF; text-decoration: none; font: 700 16px 'Manrope', sans-serif; box-shadow: 0 10px 24px -10px rgba(23,119,77,.6)">
+Знайти товари
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+</a>
+<a href="#" style="font: 700 15px 'Manrope', sans-serif; text-decoration: none; color: #10231C; border-bottom: 2px solid #9CCBB0; padding-bottom: 2px">Як це працює</a>
+</div>
+<div style="display: flex; gap: 8px; margin-top: 20px" aria-label="Банер 1 з 3">
+<span style="width: 28px; height: 8px; border-radius: 999px; background: #17774D"></span>
+<span style="width: 8px; height: 8px; border-radius: 999px; background: #B8D6C3"></span>
+<span style="width: 8px; height: 8px; border-radius: 999px; background: #B8D6C3"></span>
+</div>
+</div>
+
+<!-- illustration + price card -->
+<div style="flex: 1 1 340px; max-width: 420px; min-width: 0; position: relative; margin-left: auto">
+<svg viewBox="0 -60 460 460" style="display: block; width: 100%; height: auto" role="img" aria-label="Пес і кіт сидять поруч">
+<circle cx="250" cy="250" r="172" fill="#FFE2C2"></circle>
+<circle cx="88" cy="118" r="10" fill="#FFFFFF" opacity=".7"></circle>
+<circle cx="420" cy="196" r="7" fill="#FFFFFF" opacity=".7"></circle>
+<ellipse cx="242" cy="384" rx="196" ry="13" fill="#10231C" opacity=".07"></ellipse>
+<!-- cat tail -->
+<path d="M376 372 C 440 366, 452 296, 414 272" stroke="#7C8794" stroke-width="18" stroke-linecap="round" fill="none"></path>
+<!-- cat body -->
+<path d="M285 382 C 274 322, 290 260, 330 255 C 370 260, 386 322, 375 382 Z" fill="#7C8794"></path>
+<path d="M310 382 C 305 332, 315 300, 330 298 C 345 300, 355 332, 350 382 Z" fill="#E6E9ED"></path>
+<ellipse cx="313" cy="380" rx="16" ry="8" fill="#E6E9ED"></ellipse>
+<ellipse cx="347" cy="380" rx="16" ry="8" fill="#E6E9ED"></ellipse>
+<!-- cat head -->
+<path d="M284 198 L 290 145 L 323 172 Z" fill="#7C8794"></path>
+<path d="M292 188 L 295 158 L 314 174 Z" fill="#F2A7A7"></path>
+<path d="M376 198 L 370 145 L 337 172 Z" fill="#7C8794"></path>
+<path d="M368 188 L 365 158 L 346 174 Z" fill="#F2A7A7"></path>
+<ellipse cx="330" cy="212" rx="55" ry="48" fill="#7C8794"></ellipse>
+<ellipse cx="330" cy="231" rx="27" ry="18" fill="#E6E9ED"></ellipse>
+<ellipse cx="311" cy="205" rx="8.5" ry="9.5" fill="#E8C547"></ellipse>
+<ellipse cx="349" cy="205" rx="8.5" ry="9.5" fill="#E8C547"></ellipse>
+<ellipse cx="311" cy="205" rx="3" ry="7.5" fill="#1E1E1E"></ellipse>
+<ellipse cx="349" cy="205" rx="3" ry="7.5" fill="#1E1E1E"></ellipse>
+<path d="M324 223 L336 223 L330 230 Z" fill="#E58B8B"></path>
+<path d="M330 230 C 327 236, 321 236, 319 232 M330 230 C 333 236, 339 236, 341 232" stroke="#3A3F46" stroke-width="2.5" stroke-linecap="round" fill="none"></path>
+<path d="M300 228 L268 221 M300 234 L270 240 M360 228 L392 221 M360 234 L390 240" stroke="#3A3F46" stroke-width="2" stroke-linecap="round" opacity=".55"></path>
+<!-- dog body -->
+<path d="M108 382 C 98 302, 120 232, 172 226 C 224 232, 246 302, 236 382 Z" fill="#D9A066"></path>
+<path d="M148 382 C 143 322, 154 282, 172 279 C 190 282, 200 322, 196 382 Z" fill="#F6E3C6"></path>
+<ellipse cx="146" cy="380" rx="21" ry="10" fill="#F6E3C6"></ellipse>
+<ellipse cx="198" cy="380" rx="21" ry="10" fill="#F6E3C6"></ellipse>
+<!-- dog collar -->
+<rect x="126" y="226" width="92" height="15" rx="7.5" fill="#17774D"></rect>
+<circle cx="172" cy="251" r="10" fill="#F4B942"></circle>
+<!-- dog head -->
+<ellipse cx="172" cy="168" rx="72" ry="66" fill="#D9A066"></ellipse>
+<path d="M108 126 C 78 138, 76 212, 100 232 C 120 226, 124 168, 124 138 Z" fill="#8A5A35"></path>
+<path d="M236 126 C 266 138, 268 212, 244 232 C 224 226, 220 168, 220 138 Z" fill="#8A5A35"></path>
+<ellipse cx="172" cy="196" rx="38" ry="28" fill="#F6E3C6"></ellipse>
+<ellipse cx="172" cy="183" rx="13" ry="9" fill="#2B2320"></ellipse>
+<path d="M172 192 L172 202 M172 202 C 165 209, 156 207, 154 201 M172 202 C 179 209, 188 207, 190 201" stroke="#2B2320" stroke-width="3" stroke-linecap="round" fill="none"></path>
+<path d="M165 206 C 165 224, 179 224, 179 206 Z" fill="#F28B8B"></path>
+<circle cx="146" cy="153" r="7.5" fill="#2B2320"></circle>
+<circle cx="198" cy="153" r="7.5" fill="#2B2320"></circle>
+<circle cx="148.5" cy="150.5" r="2.2" fill="#FFFFFF"></circle>
+<circle cx="200.5" cy="150.5" r="2.2" fill="#FFFFFF"></circle>
+</svg>
+
+<!-- floating comparison card -->
+<div style="position: absolute; top: 0; right: 0; width: 236px; padding: 16px; box-sizing: border-box; background: #FFFFFF; border-radius: 20px; box-shadow: 0 20px 44px -18px rgba(16,35,28,.35); display: flex; flex-direction: column; gap: 10px">
+<div style="font: 700 13px/1.35 'Manrope', sans-serif; color: #10231C">Сухий корм для котів, 2 кг</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font: 600 13px 'Manrope', sans-serif">
+<div style="display: flex; justify-content: space-between; color: #5A6862"><span>Магазин A</span><span>689 ₴</span></div>
+<div style="display: flex; justify-content: space-between; color: #5A6862"><span>Магазин B</span><span>642 ₴</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; margin: 0 -10px; border-radius: 10px; background: #E6F2EA; color: #0F5C3A; font-weight: 800"><span>Магазин C</span><span>598 ₴</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; font: 700 12px 'Manrope', sans-serif; color: #17774D">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+Найвигідніша пропозиція
+</div>
+</div>
+</div>
+</div>
+
+<!-- side banners -->
+<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<a href="#" style="flex: 1; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: 28px; box-sizing: border-box; border-radius: 28px; background: #FFF0DE; text-decoration: none; color: #10231C; min-height: 210px">
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-right: 96px">
+<span style="padding: 6px 12px; border-radius: 999px; background: #FFFFFF; font: 700 12px 'Manrope', sans-serif; color: #9A4A12">Акції магазинів</span>
+<span style="font-family: 'Unbounded', sans-serif; font-weight: 600; font-size: 21px; line-height: 1.25; letter-spacing: -0.02em">Знижки тижня від магазинів-партнерів</span>
+</div>
+<span style="display: inline-flex; align-items: center; gap: 8px; font: 700 15px 'Manrope', sans-serif; color: #10231C">Переглянути акції
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+</span>
+<svg viewBox="0 0 96 96" width="104" height="104" style="position: absolute; right: 18px; top: 22px" aria-hidden="true"><path d="M14 46 L46 14 H80 Q84 14 84 18 V52 L52 84 Q48 88 44 84 L14 54 Q10 50 14 46 Z" fill="#F4A261"></path><circle cx="70" cy="28" r="6" fill="#FFF0DE"></circle><circle cx="40" cy="46" r="5.5" stroke="#FFFFFF" stroke-width="3.5" fill="none"></circle><circle cx="58" cy="64" r="5.5" stroke="#FFFFFF" stroke-width="3.5" fill="none"></circle><path d="M36 68 L62 42" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"></path></svg>
+</a>
+
+<div style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 28px; box-sizing: border-box; border-radius: 28px; background: #FFFFFF; border: 1px solid #E6EAE4; min-height: 210px">
+<span style="font-family: 'Unbounded', sans-serif; font-weight: 600; font-size: 18px; letter-spacing: -0.02em; color: #10231C">Як це працює</span>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font: 600 15px/1.35 'Manrope', sans-serif; color: #2F3D37">
+<li style="display: flex; align-items: center; gap: 12px"><span style="flex-shrink: 0; width: 30px; height: 30px; border-radius: 999px; background: #E6F2EA; color: #17774D; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center">1</span>Знайди потрібний товар</li>
+<li style="display: flex; align-items: center; gap: 12px"><span style="flex-shrink: 0; width: 30px; height: 30px; border-radius: 999px; background: #E6F2EA; color: #17774D; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center">2</span>Порівняй ціни в магазинах</li>
+<li style="display: flex; align-items: center; gap: 12px"><span style="flex-shrink: 0; width: 30px; height: 30px; border-radius: 999px; background: #17774D; color: #FFFFFF; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center">3</span>Збери кошик з мінімальною сумою</li>
+</ol>
+</div>
+</div>
+</section>
+
+<!-- ============ CATEGORIES ============ -->
+<section id="categories" aria-labelledby="cat-title" style="max-width: 1280px; margin: 0 auto; padding: 88px 32px 104px; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 36px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="cat-title" style="margin: 0; font-family: 'Unbounded', sans-serif; font-weight: 700; font-size: 34px; letter-spacing: -0.03em; color: #10231C">Обирай категорію товарів</h2>
+<p style="margin: 0; font-size: 17px; color: #4E5C56">Однакові товари — різні ціни. Ми покажемо, де дешевше.</p>
+</div>
+<a href="#" style="display: inline-flex; align-items: center; gap: 8px; font: 700 15px 'Manrope', sans-serif; text-decoration: none">Усі категорії
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+</a>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 24px">
+
+<!-- 1 Корм для котів (shown in hover state) -->
+<a href="#" class="bk-cat is-hover" style="display: flex; flex-direction: column; gap: 16px; padding: 14px 14px 18px; background: #FFFFFF; border-radius: 26px; text-decoration: none; color: #10231C">
+<div class="bk-cat-art" style="height: 176px; border-radius: 18px; background: #E3F2E8; display: flex; align-items: center; justify-content: center; overflow: hidden">
+<svg viewBox="0 0 120 120" width="132" height="132" aria-hidden="true"><ellipse cx="60" cy="108" rx="40" ry="5" fill="#10231C" opacity=".08"></ellipse><path d="M32 26 H88 L95 100 Q95 106 89 106 H31 Q25 106 25 100 Z" fill="#17774D"></path><rect x="30" y="18" width="60" height="12" rx="3" fill="#0F5C3A"></rect><circle cx="60" cy="66" r="22" fill="#FFFFFF"></circle><path d="M48 62 L50 48 L57 56 Z" fill="#7C8794"></path><path d="M72 62 L70 48 L63 56 Z" fill="#7C8794"></path><circle cx="60" cy="67" r="12.5" fill="#7C8794"></circle><circle cx="55.5" cy="65" r="2" fill="#E8C547"></circle><circle cx="64.5" cy="65" r="2" fill="#E8C547"></circle><path d="M58 70 H62 L60 72.5 Z" fill="#F2A7A7"></path><circle cx="100" cy="100" r="4.5" fill="#C88A4A"></circle><circle cx="106" cy="92" r="3.5" fill="#C88A4A"></circle></svg>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px">
+<span style="font-size: 18px; font-weight: 700">Корм для котів</span>
+<span class="bk-cat-arrow" style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+</div>
+</a>
+
+<!-- 2 Корм для собак -->
+<a href="#" class="bk-cat" style="display: flex; flex-direction: column; gap: 16px; padding: 14px 14px 18px; background: #FFFFFF; border-radius: 26px; text-decoration: none; color: #10231C">
+<div class="bk-cat-art" style="height: 176px; border-radius: 18px; background: #FFEEDB; display: flex; align-items: center; justify-content: center; overflow: hidden">
+<svg viewBox="0 0 120 120" width="132" height="132" aria-hidden="true"><ellipse cx="60" cy="108" rx="40" ry="5" fill="#10231C" opacity=".08"></ellipse><path d="M32 26 H88 L95 100 Q95 106 89 106 H31 Q25 106 25 100 Z" fill="#E07B39"></path><rect x="30" y="18" width="60" height="12" rx="3" fill="#B85F25"></rect><circle cx="60" cy="66" r="22" fill="#FFFFFF"></circle><ellipse cx="47.5" cy="66" rx="5" ry="9.5" fill="#8A5A35"></ellipse><ellipse cx="72.5" cy="66" rx="5" ry="9.5" fill="#8A5A35"></ellipse><circle cx="60" cy="65" r="12" fill="#D9A066"></circle><ellipse cx="60" cy="70" rx="6.5" ry="5" fill="#F6E3C6"></ellipse><ellipse cx="60" cy="68" rx="2.8" ry="2" fill="#2B2320"></ellipse><circle cx="55" cy="61.5" r="1.8" fill="#2B2320"></circle><circle cx="65" cy="61.5" r="1.8" fill="#2B2320"></circle><circle cx="100" cy="100" r="4.5" fill="#8A5A35"></circle><circle cx="106" cy="92" r="3.5" fill="#8A5A35"></circle></svg>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px">
+<span style="font-size: 18px; font-weight: 700">Корм для собак</span>
+<span class="bk-cat-arrow" style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+</div>
+</a>
+
+<!-- 3 Ласощі -->
+<a href="#" class="bk-cat" style="display: flex; flex-direction: column; gap: 16px; padding: 14px 14px 18px; background: #FFFFFF; border-radius: 26px; text-decoration: none; color: #10231C">
+<div class="bk-cat-art" style="height: 176px; border-radius: 18px; background: #FFF4D4; display: flex; align-items: center; justify-content: center; overflow: hidden">
+<svg viewBox="0 0 120 120" width="132" height="132" aria-hidden="true"><g transform="rotate(-30 60 58)"><rect x="34" y="50" width="52" height="16" rx="8" fill="#E9B97A"></rect><circle cx="34" cy="50" r="11" fill="#E9B97A"></circle><circle cx="34" cy="66" r="11" fill="#E9B97A"></circle><circle cx="86" cy="50" r="11" fill="#E9B97A"></circle><circle cx="86" cy="66" r="11" fill="#E9B97A"></circle></g><circle cx="30" cy="94" r="10" fill="#C88A4A"></circle><circle cx="27" cy="91" r="1.6" fill="#8A5A35"></circle><circle cx="33" cy="95" r="1.6" fill="#8A5A35"></circle><circle cx="29" cy="98" r="1.6" fill="#8A5A35"></circle><circle cx="94" cy="96" r="8" fill="#E07B39"></circle><circle cx="92" cy="94" r="1.5" fill="#B85F25"></circle><circle cx="96" cy="98" r="1.5" fill="#B85F25"></circle><path d="M92 26 l2.4 5 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z" fill="#F4B942"></path></svg>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px">
+<span style="font-size: 18px; font-weight: 700">Ласощі</span>
+<span class="bk-cat-arrow" style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+</div>
+</a>
+
+<!-- 4 Наповнювачі -->
+<a href="#" class="bk-cat" style="display: flex; flex-direction: column; gap: 16px; padding: 14px 14px 18px; background: #FFFFFF; border-radius: 26px; text-decoration: none; color: #10231C">
+<div class="bk-cat-art" style="height: 176px; border-radius: 18px; background: #E5EEF8; display: flex; align-items: center; justify-content: center; overflow: hidden">
+<svg viewBox="0 0 120 120" width="132" height="132" aria-hidden="true"><ellipse cx="60" cy="108" rx="46" ry="5" fill="#10231C" opacity=".08"></ellipse><rect x="62" y="14" width="38" height="50" rx="7" fill="#8FB3D6"></rect><rect x="68" y="28" width="26" height="14" rx="3" fill="#FFFFFF"></rect><path d="M74 35 h14" stroke="#5B8DB8" stroke-width="3" stroke-linecap="round"></path><path d="M18 66 Q34 52 52 60 Q70 50 86 58 Q98 55 102 66 Z" fill="#EADFC8"></path><circle cx="40" cy="60" r="2" fill="#D4C5A6"></circle><circle cx="66" cy="58" r="2" fill="#D4C5A6"></circle><circle cx="84" cy="62" r="2" fill="#D4C5A6"></circle><path d="M14 64 H106 L98 99 Q97 104 92 104 H28 Q23 104 22 99 Z" fill="#3F6E99"></path><path d="M30 76 H90" stroke="#5B8DB8" stroke-width="3" stroke-linecap="round"></path></svg>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px">
+<span style="font-size: 18px; font-weight: 700">Наповнювачі для котів</span>
+<span class="bk-cat-arrow" style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+</div>
+</a>
+
+<!-- 5 Іграшки -->
+<a href="#" class="bk-cat" style="display: flex; flex-direction: column; gap: 16px; padding: 14px 14px 18px; background: #FFFFFF; border-radius: 26px; text-decoration: none; color: #10231C">
+<div class="bk-cat-art" style="height: 176px; border-radius: 18px; background: #EFEAF9; display: flex; align-items: center; justify-content: center; overflow: hidden">
+<svg viewBox="0 0 120 120" width="132" height="132" aria-hidden="true"><ellipse cx="52" cy="104" rx="30" ry="4.5" fill="#10231C" opacity=".08"></ellipse><circle cx="50" cy="72" r="28" fill="#E36A6A"></circle><path d="M26 58 Q42 72 26 88" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" fill="none"></path><path d="M74 58 Q58 72 74 88" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" fill="none"></path><path d="M86 60 Q92 80 106 86" stroke="#8E7CC3" stroke-width="2.5" stroke-linecap="round" fill="none"></path><circle cx="86" cy="40" r="19" fill="#8E7CC3"></circle><path d="M70 33 Q86 44 102 33 M68 43 Q86 56 104 43 M72 53 Q86 61 100 53" stroke="#C4B9E8" stroke-width="2.5" stroke-linecap="round" fill="none"></path></svg>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px">
+<span style="font-size: 18px; font-weight: 700">Іграшки</span>
+<span class="bk-cat-arrow" style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+</div>
+</a>
+
+<!-- 6 Аксесуари -->
+<a href="#" class="bk-cat" style="display: flex; flex-direction: column; gap: 16px; padding: 14px 14px 18px; background: #FFFFFF; border-radius: 26px; text-decoration: none; color: #10231C">
+<div class="bk-cat-art" style="height: 176px; border-radius: 18px; background: #FCE9E6; display: flex; align-items: center; justify-content: center; overflow: hidden">
+<svg viewBox="0 0 120 120" width="132" height="132" aria-hidden="true"><ellipse cx="58" cy="52" rx="36" ry="22" fill="none" stroke="#17774D" stroke-width="12"></ellipse><circle cx="34" cy="68" r="2.4" fill="#F4B942"></circle><circle cx="46" cy="73" r="2.4" fill="#F4B942"></circle><circle cx="70" cy="73" r="2.4" fill="#F4B942"></circle><circle cx="82" cy="68" r="2.4" fill="#F4B942"></circle><rect x="86" y="42" width="16" height="18" rx="4" fill="none" stroke="#C9A227" stroke-width="4"></rect><path d="M58 78 V86" stroke="#C9A227" stroke-width="3"></path><circle cx="58" cy="96" r="12" fill="#F4B942"></circle><ellipse cx="58" cy="99" rx="4" ry="3.4" fill="#FFFFFF"></ellipse><circle cx="53.5" cy="94.5" r="1.7" fill="#FFFFFF"></circle><circle cx="56.5" cy="92" r="1.7" fill="#FFFFFF"></circle><circle cx="59.5" cy="92" r="1.7" fill="#FFFFFF"></circle><circle cx="62.5" cy="94.5" r="1.7" fill="#FFFFFF"></circle></svg>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px">
+<span style="font-size: 18px; font-weight: 700">Аксесуари</span>
+<span class="bk-cat-arrow" style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+</div>
+</a>
+
+<!-- 7 Догляд та гігієна -->
+<a href="#" class="bk-cat" style="display: flex; flex-direction: column; gap: 16px; padding: 14px 14px 18px; background: #FFFFFF; border-radius: 26px; text-decoration: none; color: #10231C">
+<div class="bk-cat-art" style="height: 176px; border-radius: 18px; background: #E1F3F1; display: flex; align-items: center; justify-content: center; overflow: hidden">
+<svg viewBox="0 0 120 120" width="132" height="132" aria-hidden="true"><g transform="rotate(-35 60 62)"><rect x="18" y="56" width="44" height="12" rx="6" fill="#2A9D8F"></rect><rect x="58" y="46" width="42" height="32" rx="10" fill="#7FC8BE"></rect><path d="M65 46 V35 M72 46 V35 M79 46 V35 M86 46 V35 M93 46 V35" stroke="#2A9D8F" stroke-width="3" stroke-linecap="round"></path></g><circle cx="90" cy="92" r="8" fill="#FFFFFF" stroke="#2A9D8F" stroke-width="2"></circle><circle cx="74" cy="102" r="5" fill="#FFFFFF" stroke="#2A9D8F" stroke-width="2"></circle><circle cx="102" cy="76" r="4" fill="#FFFFFF" stroke="#2A9D8F" stroke-width="2"></circle></svg>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px">
+<span style="font-size: 18px; font-weight: 700">Догляд та гігієна</span>
+<span class="bk-cat-arrow" style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+</div>
+</a>
+
+<!-- 8 Вітаміни та добавки -->
+<a href="#" class="bk-cat" style="display: flex; flex-direction: column; gap: 16px; padding: 14px 14px 18px; background: #FFFFFF; border-radius: 26px; text-decoration: none; color: #10231C">
+<div class="bk-cat-art" style="height: 176px; border-radius: 18px; background: #EDF3E3; display: flex; align-items: center; justify-content: center; overflow: hidden">
+<svg viewBox="0 0 120 120" width="132" height="132" aria-hidden="true"><ellipse cx="62" cy="108" rx="40" ry="5" fill="#10231C" opacity=".08"></ellipse><rect x="38" y="18" width="34" height="14" rx="4" fill="#5E8434"></rect><rect x="42" y="30" width="26" height="8" fill="#C9DBA9"></rect><rect x="30" y="36" width="50" height="70" rx="13" fill="#9BBF5E"></rect><rect x="37" y="56" width="36" height="30" rx="5" fill="#FFFFFF"></rect><path d="M55 63 V79 M47 71 H63" stroke="#5E8434" stroke-width="4" stroke-linecap="round"></path><g transform="rotate(30 94 86)"><rect x="83" y="80" width="24" height="12" rx="6" fill="#FFFFFF"></rect><path d="M89 80 H95 V92 H89 A6 6 0 0 1 89 80 Z" fill="#F4A261"></path></g><circle cx="98" cy="104" r="6" fill="#FFFFFF"></circle><path d="M94 104 H102" stroke="#DCE3D3" stroke-width="1.6"></path></svg>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px">
+<span style="font-size: 18px; font-weight: 700">Вітаміни та добавки</span>
+<span class="bk-cat-arrow" style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+</div>
+</a>
+
+</div>
+</section>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="bk-foot" style="background: #10231C; color: #C3D0CA">
+<div style="max-width: 1280px; margin: 0 auto; padding: 64px 32px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 48px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px 64px">
+<div style="flex: 1 1 320px; max-width: 420px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#17774D"></rect><ellipse cx="20" cy="24.5" rx="7" ry="6" fill="#FFFFFF"></ellipse><circle cx="12.4" cy="17.4" r="2.7" fill="#FFFFFF"></circle><circle cx="17.3" cy="12.8" r="2.7" fill="#FFFFFF"></circle><circle cx="22.7" cy="12.8" r="2.7" fill="#FFFFFF"></circle><circle cx="27.6" cy="17.4" r="2.7" fill="#FFFFFF"></circle></svg>
+<span style="font-family: 'Unbounded', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: -0.02em; color: #FFFFFF">Buy<span style="color: #8FD3AE">Ko</span></span>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #C3D0CA">BuyKo порівнює ціни на товари для домашніх тварин у різних інтернет-магазинах і допомагає зібрати кошик з найнижчою загальною вартістю.</p>
+</div>
+
+<nav aria-label="Навігація у футері" style="display: flex; flex-direction: column; gap: 14px">
+<span style="font: 700 13px 'Manrope', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #8FA79C">Навігація</span>
+<a href="#" style="font-size: 16px; font-weight: 600">Про нас</a>
+<a href="#" style="font-size: 16px; font-weight: 600">Як це працює</a>
+<a href="#" style="font-size: 16px; font-weight: 600">Контакти</a>
+</nav>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<span style="font: 700 13px 'Manrope', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #8FA79C">Ми в соцмережах</span>
+<div style="display: flex; gap: 12px">
+<a href="#" aria-label="Facebook" class="bk-social" style="width: 48px; height: 48px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg></a>
+<a href="#" aria-label="Instagram" class="bk-social" style="width: 48px; height: 48px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.3" cy="6.7" r="0.6" fill="currentColor"></circle></svg></a>
+<a href="#" aria-label="Telegram" class="bk-social" style="width: 48px; height: 48px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 3.5L2.5 10.8l6.6 2.3 2.3 6.9 3.5-4.2 5 3.7z"></path><path d="M9.1 13.1l8.4-6.1"></path></svg></a>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,.12); font-size: 14px; color: #A9BAB2">
+<span>© 2026 BuyKo. Усі права захищені.</span>
+<span>Зроблено з турботою про ваших улюбленців</span>
+</div>
+</div>
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<article class="card">
+  <div class="card__art">
+    <img [ngSrc]="product().imageUrl" width="132" height="132" alt="" [priority]="priority()" />
+  </div>
+
+  <div class="card__body">
+    <p class="card__brand">{{ product().brand }}</p>
+    <h2 class="card__name">{{ product().name }}</h2>
+  </div>
+
+  <div class="card__price">
+    @if (product().minPrice !== null) {
+      <span class="card__from">від <strong>{{ product().minPrice | uah }}</strong></span>
+      <span class="card__stores">{{ storesLabel() }}</span>
+    } @else {
+      <span class="card__unavailable">Немає в наявності</span>
+    }
+  </div>
+</article>
