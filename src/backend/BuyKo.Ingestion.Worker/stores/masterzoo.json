@@ -1,0 +1,52 @@
+{
+  // MasterZoo is also a Next.js site: the catalog page embeds its products as hydration data.
+  // Unlike PetHouse, products have no name of their own: every pack size (variant) is named
+  // "Сухий корм для котів Pro Plan … 400 г - індичка", has its own link (?packing=400h) and a stock status.
+  // Checked 2026-11-21: robots.txt allows the catalog and ?page=N; it disallows filters, sorting, per_page, search.
+  "id": "masterzoo",
+  "name": "MasterZoo",
+  "website": "https://masterzoo.ua/",
+  "requestDelayMs": 1000,
+
+  "catalogs": [
+    {
+      "category": "cat-food",
+      "name": "Сухий корм для котів",
+      "url": "https://masterzoo.ua/ua/catalog/koti/korm-dlya-kotv/sukhiy-korm-dlya-kishok/"
+    }
+  ],
+
+  // Page 2 is …/sukhiy-korm-dlya-kishok/?page=2; "pagination": { "perPage": 40, "totalItems": 459, … } is on the page.
+  "pagination": {
+    "pageUrl": "{catalogUrl}?page={page}",
+    "totalItems": "..data.pagination.totalItems",
+    "pageSize": "..data.pagination.perPage"
+  },
+
+  "extraction": {
+    "source": "nextFlight",
+    "products": "..data.products[*]",
+    // Links look like "catalog/koti/…": relative to the Ukrainian site root.
+    "linkBase": "https://masterzoo.ua/ua/",
+    // Variant names end with the pack size ("… 400 г - індичка"): remove it from the name, it has its own column.
+    "stripPackSizeFromName": true,
+    // Some variants have no "packing" attribute at all; their names still say "2 кг".
+    "packSizeFromName": true,
+    "product": {
+      "id": "id",
+      "brand": "brands[0].name",
+      "url": "link"
+    },
+    "variants": "productVariants[*]",
+    "variant": {
+      "id": "id",
+      "name": "name",
+      "url": "link",
+      "packSize": "variantAttributes[?attribute_slug=packing].value",
+      "price": "price",
+      "oldPrice": "old_price",
+      "inStock": "stockStatus.type",
+      "inStockValues": [ "in_stock" ]
+    }
+  }
+}

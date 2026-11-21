@@ -7,6 +7,7 @@
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
@@ -16,10 +17,16 @@
     <ProjectReference Include="..\BuyKo.Api\BuyKo.Api.csproj" />
     <ProjectReference Include="..\BuyKo.Services\BuyKo.Services.csproj" />
     <ProjectReference Include="..\BuyKo.Data\BuyKo.Data.csproj" />
+    <ProjectReference Include="..\BuyKo.Ingestion\BuyKo.Ingestion.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- The shipped store configs, so a test can check that every one of them loads. -->
+  <ItemGroup>
+    <None Include="..\BuyKo.Ingestion.Worker\stores\*.json" LinkBase="stores" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -15,10 +15,23 @@
       "group": "build"
     },
     {
+      "label": "build-worker",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/src/backend/BuyKo.Ingestion.Worker/BuyKo.Ingestion.Worker.csproj",
+        "/property:GenerateFullPaths=true",
+        "/consoleloggerparameters:NoSummary"
+      ],
+      "problemMatcher": "$msCompile",
+      "group": "build"
+    },
+    {
       "label": "test-backend",
       "type": "process",
       "command": "dotnet",
-      "args": ["test", "${workspaceFolder}/BuyKo.sln"],
+      "args": ["test", "${workspaceFolder}/BuyKo.slnx"],
       "problemMatcher": "$msCompile",
       "group": "test"
     },

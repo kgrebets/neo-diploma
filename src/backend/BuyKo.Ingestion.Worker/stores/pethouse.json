@@ -1,0 +1,44 @@
+{
+  // PetHouse is a Next.js site: the catalog page embeds its products (with every pack size, price and stock)
+  // as hydration data, so we read that JSON instead of the HTML markup, which changes far more often.
+  // Checked 2026-11-21: robots.txt allows /ua/shop/…; it only disallows ?sort, ?start, basket, account, search.
+  "id": "pethouse",
+  "name": "PetHouse",
+  "website": "https://pethouse.ua/",
+  "requestDelayMs": 1000,
+
+  "catalogs": [
+    {
+      "category": "cat-food",
+      "name": "Сухий корм для котів",
+      "url": "https://pethouse.ua/ua/shop/koshkam/suhoi-korm/"
+    }
+  ],
+
+  // Page 2 is …/suhoi-korm/page/2/. The page itself says how many products there are and how many fit on a page.
+  "pagination": {
+    "pageUrl": "{catalogUrl}page/{page}/",
+    "totalItems": "..catalog.attr.count",
+    "pageSize": "..catalog.attr.goods-for-page"
+  },
+
+  "extraction": {
+    "source": "nextFlight",
+    "products": "..catalog.goods[*]",
+    "product": {
+      "id": "id",
+      "name": "title",
+      "brand": "brand-name",
+      "url": "url"
+    },
+    // Every product card lists its pack sizes: { "name": "400 грамів", "price": "199,75", "price-wd": "235,00", "not-avaliable": "0" }.
+    "variants": "prices[*]",
+    "variant": {
+      "id": "id",
+      "packSize": "name",
+      "price": "price",
+      "oldPrice": "price-wd",
+      "outOfStock": "not-avaliable"
+    }
+  }
+}

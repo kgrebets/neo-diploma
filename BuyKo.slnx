@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="src/backend/BuyKo.Api/BuyKo.Api.csproj" DefaultStartup="true" />
+  <Project Path="src/backend/BuyKo.Services/BuyKo.Services.csproj" />
+  <Project Path="src/backend/BuyKo.Data/BuyKo.Data.csproj" />
+  <Project Path="src/backend/BuyKo.Ingestion/BuyKo.Ingestion.csproj" />
+  <Project Path="src/backend/BuyKo.Ingestion.Worker/BuyKo.Ingestion.Worker.csproj" />
+  <Project Path="src/backend/BuyKo.Tests/BuyKo.Tests.csproj" />
+</Solution>

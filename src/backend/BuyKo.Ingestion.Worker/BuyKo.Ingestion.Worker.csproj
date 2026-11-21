@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <!--
+    Console worker that crawls store catalogs described by stores/*.json and prints the offers.
+    How to run: see docs/architecture.md, section "Збір даних".
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BuyKo.Ingestion\BuyKo.Ingestion.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="stores\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

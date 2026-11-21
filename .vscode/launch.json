@@ -47,6 +47,21 @@
       "request": "launch",
       "url": "http://localhost:4200",
       "webRoot": "${workspaceFolder}/src/frontend"
+    },
+    {
+      // Store data worker: crawls the stores and prints the offers.
+      // Pages per catalog and the store come from src/backend/BuyKo.Ingestion.Worker/appsettings.json ("Ingestion").
+      "name": "Worker (appsettings.json)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-worker",
+      "program": "${workspaceFolder}/src/backend/BuyKo.Ingestion.Worker/bin/Debug/net10.0/BuyKo.Ingestion.Worker.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/src/backend/BuyKo.Ingestion.Worker",
+      "console": "integratedTerminal",
+      "env": {
+        "DOTNET_ENVIRONMENT": "Development"
+      }
     }
   ]
 }
