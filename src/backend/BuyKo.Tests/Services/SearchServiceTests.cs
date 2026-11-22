@@ -1,15 +1,17 @@
 using BuyKo.Data.DbServices;
 using BuyKo.Data.Entities;
 using BuyKo.Services.Search;
+using BuyKo.Tests.Database;
 using static BuyKo.Tests.TestData;
 
 namespace BuyKo.Tests.Services;
 
-public sealed class SearchServiceTests
+[Collection(DatabaseCollection.Name)]
+public sealed class SearchServiceTests(DatabaseFixture database)
 {
-    private static SearchService CreateService(params ProductEntity[] products)
+    private SearchService CreateService(params ProductEntity[] products)
     {
-        var db = Database(products);
+        var db = database.Seed(products);
         return new SearchService(new CategoryDbService(db), new ProductDbService(db));
     }
 

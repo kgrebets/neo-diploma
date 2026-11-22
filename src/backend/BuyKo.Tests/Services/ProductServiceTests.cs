@@ -1,14 +1,16 @@
 using BuyKo.Data.DbServices;
 using BuyKo.Data.Entities;
 using BuyKo.Services.Products;
+using BuyKo.Tests.Database;
 using static BuyKo.Tests.TestData;
 
 namespace BuyKo.Tests.Services;
 
-public sealed class ProductServiceTests
+[Collection(DatabaseCollection.Name)]
+public sealed class ProductServiceTests(DatabaseFixture database)
 {
-    private static ProductService CreateService(params ProductEntity[] products) =>
-        new(new ProductDbService(Database(products)));
+    private ProductService CreateService(params ProductEntity[] products) =>
+        new(new ProductDbService(database.Seed(products)));
 
     [Fact]
     public async Task List_FiltersByCategorySlug()

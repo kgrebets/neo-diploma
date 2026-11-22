@@ -1,5 +1,6 @@
+using BuyKo.Data.Database;
 using BuyKo.Data.DbServices;
-using BuyKo.Data.InMemory;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BuyKo.Data;
@@ -7,18 +8,28 @@ namespace BuyKo.Data;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the data layer (DB services).
-    /// Today the "database" is hardcoded in-memory data; later this is where EF Core's DbContext goes.
+    /// Registers the data layer: the EF Core context (PostgreSQL, connection string <c>ConnectionStrings:BuyKo</c>,
+    /// read when the first context is created) and the DB services.
     /// </summary>
     public static IServiceCollection AddBuyKoData(this IServiceCollection services)
     {
-        services.AddSingleton(_ => SeedData.Create());
+        services.AddDbContext<BuyKoDbContext>((provider, options) =>
+            options.UseBuyKoPostgres(DatabaseSetup.ConnectionString(provider.GetRequiredService<IConfiguration>())));
 
         services.AddScoped<ICategoryDbService, CategoryDbService>();
         services.AddScoped<IStoreDbService, StoreDbService>();
         services.AddScoped<IProductDbService, ProductDbService>();
         services.AddScoped<IUserDbService, UserDbService>();
+        services.AddScoped<IOfferImportDbService, OfferImportDbService>();
+        services.AddScoped<IMatchingDbService, MatchingDbService>();
 
         return services;
     }
+
+    /// <summary>
+    /// Applies migrations and seeds the demo catalog when the <c>Database</c> settings ask for it (development).
+    /// Call once at startup, before serving requests.
+    /// </summary>
+    public static Task InitializeBuyKoDatabaseAsync(this IServiceProvider services, CancellationToken ct = default) =>
+        DatabaseSetup.InitializeAsync(services, ct);
 }

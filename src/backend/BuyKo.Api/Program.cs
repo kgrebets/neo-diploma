@@ -43,7 +43,10 @@ builder.Services.AddBuyKoData();
 
 var app = builder.Build();
 
-app.UseExceptionHandler();   // unhandled exceptions -> ProblemDetails (RFC 7807)
+// Development: apply migrations and seed the demo catalog (Database section of appsettings.Development.json).
+await app.Services.InitializeBuyKoDatabaseAsync();
+
+app.UseExceptionHandler();  // unhandled exceptions -> ProblemDetails (RFC 7807)
 app.UseStatusCodePages();    // empty 4xx/5xx responses -> ProblemDetails
 
 if (app.Environment.IsDevelopment())

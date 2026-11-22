@@ -1,6 +1,6 @@
 namespace BuyKo.Data.Entities;
 
-/// <summary>Registered BuyKo user.</summary>
+/// <summary>Registered BuyKo user. Table <c>users</c>.</summary>
 public sealed class UserEntity
 {
     public int Id { get; set; }
@@ -14,5 +14,15 @@ public sealed class UserEntity
     /// <summary>Password hash in the format produced by the services layer; never the plain password.</summary>
     public required string PasswordHash { get; set; }
 
+    public UserRole Role { get; set; } = UserRole.User;
+
     public required DateTimeOffset CreatedAt { get; set; }
+}
+
+public enum UserRole
+{
+    User,
+
+    /// <summary>Can use the admin endpoints (imports, matching).</summary>
+    Admin,
 }

@@ -6,5 +6,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Nullable warnings are bugs: fail the build instead of ignoring them. -->
     <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+    <!--
+      One user-secrets store for the API, the worker, dotnet ef and the tests: the database connection string.
+      How to set it: README, section "База даних". Must equal DatabaseSetup.UserSecretsId in BuyKo.Data.
+      The secrets live in %APPDATA%\Microsoft\UserSecrets\buyko-backend, never in the repo.
+    -->
+    <UserSecretsId>buyko-backend</UserSecretsId>
   </PropertyGroup>
 </Project>

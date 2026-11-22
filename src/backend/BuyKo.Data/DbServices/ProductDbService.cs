@@ -1,77 +1,94 @@
+using BuyKo.Data.Database;
 using BuyKo.Data.Entities;
-using BuyKo.Data.InMemory;
+using Microsoft.EntityFrameworkCore;
 
 namespace BuyKo.Data.DbServices;
 
-internal sealed class ProductDbService(InMemoryDatabase db) : IProductDbService
+internal sealed class ProductDbService(BuyKoDbContext db) : IProductDbService
 {
-    public Task<EntityPage<ProductEntity>> SearchAsync(ProductSearchCriteria criteria, CancellationToken ct = default)
+    private const string LikeEscape = "\\";
+
+    public async Task<EntityPage<ProductEntity>> SearchAsync(ProductSearchCriteria criteria, CancellationToken ct = default)
     {
-        IEnumerable<ProductEntity> query = db.Products;
+        var query = db.Products.AsQueryable();
 
         if (criteria.CategorySlug is { } slug)
         {
-            query = query.Where(p => p.Category.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase));
+            var lowerSlug = slug.ToLowerInvariant();
+            query = query.Where(p => p.Category.Slug.ToLower() == lowerSlug);
         }
 
         if (criteria.Text is { } text)
         {
-            // Simple substring match for now; full-text / fuzzy search comes with a real database.
+            // Substring match, case-insensitive; fuzzy search (pg_trgm) is a separate step of M3.
+            var pattern = $"%{EscapeLike(text)}%";
             query = query.Where(p =>
-                p.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                p.Brand.Contains(text, StringComparison.OrdinalIgnoreCase));
+                EF.Functions.ILike(p.Name, pattern, LikeEscape) || EF.Functions.ILike(p.Brand.Name, pattern, LikeEscape));
         }
 
-        var matches = query.OrderBy(p => p.Id).ToList();
-        var page = matches.Skip(criteria.Skip).Take(criteria.Take).ToList();
+        var total = await query.CountAsync(ct);
+        var page = await WithDetails(query)
+            .OrderBy(p => p.Id)
+            .Skip(criteria.Skip)
+            .Take(criteria.Take)
+            .ToListAsync(ct);
 
-        return Task.FromResult(new EntityPage<ProductEntity>(page, matches.Count));
+        return new EntityPage<ProductEntity>(page, total);
     }
 
     public Task<ProductEntity?> GetByIdAsync(int id, CancellationToken ct = default) =>
-        Task.FromResult(db.Products.FirstOrDefault(p => p.Id == id));
+        WithDetails(db.Products).FirstOrDefaultAsync(p => p.Id == id, ct);
 
-    public Task<IReadOnlyList<ProductEntity>> SuggestAsync(string text, int take, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ProductEntity>> SuggestAsync(string text, int take, CancellationToken ct = default)
     {
-        IReadOnlyList<ProductEntity> suggestions = db.Products
-            .Where(p =>
-                p.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                p.Brand.Contains(text, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(p =>
-                p.Name.StartsWith(text, StringComparison.OrdinalIgnoreCase) ||
-                p.Brand.StartsWith(text, StringComparison.OrdinalIgnoreCase))
+        var contains = $"%{EscapeLike(text)}%";
+        var prefix = $"{EscapeLike(text)}%";
+
+        return await WithDetails(db.Products)
+            .Where(p => EF.Functions.ILike(p.Name, contains, LikeEscape) || EF.Functions.ILike(p.Brand.Name, contains, LikeEscape))
+            .OrderByDescending(p => EF.Functions.ILike(p.Name, prefix, LikeEscape) || EF.Functions.ILike(p.Brand.Name, prefix, LikeEscape))
             .ThenBy(p => p.Id)
             .Take(take)
-            .ToList();
-
-        return Task.FromResult(suggestions);
+            .ToListAsync(ct);
     }
 
-    public Task<IReadOnlyList<ProductEntity>> GetByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ProductEntity>> GetByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
     {
-        var wanted = ids.ToHashSet();
-        IReadOnlyList<ProductEntity> products = db.Products.Where(p => wanted.Contains(p.Id)).ToList();
-        return Task.FromResult(products);
+        var wanted = ids.Distinct().ToArray();
+        return await WithDetails(db.Products).Where(p => wanted.Contains(p.Id)).ToListAsync(ct);
     }
 
-    public Task<IReadOnlyList<ProductEntity>> GetByLineAsync(string lineKey, CancellationToken ct = default)
-    {
-        IReadOnlyList<ProductEntity> variants = db.Products.Where(p => p.LineKey == lineKey).OrderBy(p => p.Id).ToList();
-        return Task.FromResult(variants);
-    }
+    public async Task<IReadOnlyList<ProductEntity>> GetByLineAsync(string lineKey, CancellationToken ct = default) =>
+        await WithDetails(db.Products).Where(p => p.LineKey == lineKey).OrderBy(p => p.Id).ToListAsync(ct);
 
-    public Task<IReadOnlyList<ProductEntity>> GetByCategoryAsync(int categoryId, CancellationToken ct = default)
-    {
-        IReadOnlyList<ProductEntity> products = db.Products.Where(p => p.CategoryId == categoryId).OrderBy(p => p.Id).ToList();
-        return Task.FromResult(products);
-    }
+    public async Task<IReadOnlyList<ProductEntity>> GetByCategoryAsync(int categoryId, CancellationToken ct = default) =>
+        await WithDetails(db.Products).Where(p => p.CategoryId == categoryId).OrderBy(p => p.Id).ToListAsync(ct);
 
-    public Task<IReadOnlyDictionary<int, int>> CountByCategoryAsync(CancellationToken ct = default)
-    {
-        IReadOnlyDictionary<int, int> counts = db.Products
+    public async Task<IReadOnlyDictionary<int, int>> CountByCategoryAsync(CancellationToken ct = default) =>
+        await db.Products
             .GroupBy(p => p.CategoryId)
-            .ToDictionary(g => g.Key, g => g.Count());
+            .Select(g => new { CategoryId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.CategoryId, x => x.Count, ct);
 
-        return Task.FromResult(counts);
-    }
+    /// <summary>
+    /// Read-only products with category, brand and their current offers with stores. Current offers are matched
+    /// (<see cref="MatchStatus.Auto"/> or <see cref="MatchStatus.Confirmed"/>) and were seen in the store's last
+    /// successful import; out-of-stock ones are included, the services decide what to do with them.
+    /// </summary>
+    private static IQueryable<ProductEntity> WithDetails(IQueryable<ProductEntity> products) =>
+        products
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(p => p.Category)
+            .Include(p => p.Brand)
+            .Include(p => p.Offers.Where(o =>
+                (o.MatchStatus == MatchStatus.Auto || o.MatchStatus == MatchStatus.Confirmed)
+                && (o.Store.LastSyncAt == null || o.LastSeenAt >= o.Store.LastSyncAt)))
+            .ThenInclude(o => o.Store);
+
+    /// <summary>The user's text is literal: '%', '_' and '\' lose their LIKE meaning.</summary>
+    private static string EscapeLike(string text) =>
+        text.Replace(LikeEscape, LikeEscape + LikeEscape, StringComparison.Ordinal)
+            .Replace("%", LikeEscape + "%", StringComparison.Ordinal)
+            .Replace("_", LikeEscape + "_", StringComparison.Ordinal);
 }

@@ -27,7 +27,7 @@ internal sealed class SearchService(ICategoryDbService categoryDb, IProductDbSer
             .Select(p => new ProductSuggestionDto(
                 p.Id,
                 p.Name,
-                p.Brand,
+                p.Brand.Name,
                 p.ImageUrl ?? p.Category.ImageUrl,
                 p.Offers.Where(o => o.InStock).Select(o => (decimal?)o.Price).Min()))
             .ToList();

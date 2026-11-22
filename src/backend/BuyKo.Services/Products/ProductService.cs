@@ -70,7 +70,7 @@ internal sealed class ProductService(IProductDbService productDb) : IProductServ
     private static ProductListItemDto ToListItem(ProductEntity product) => new(
         product.Id,
         product.Name,
-        product.Brand,
+        product.Brand.Name,
         product.Category.Slug,
         ImageOf(product),
         PackSizeOf(product),
@@ -94,7 +94,7 @@ internal sealed class ProductService(IProductDbService productDb) : IProductServ
                 o.OldPrice,
                 o.InStock,
                 o.Url,
-                o.UpdatedAt,
+                o.LastSeenAt,
                 IsBest: o.InStock && o.Price == bestPrice))
             .ToList();
 
@@ -106,7 +106,7 @@ internal sealed class ProductService(IProductDbService productDb) : IProductServ
         return new ProductDetailsDto(
             product.Id,
             product.Name,
-            product.Brand,
+            product.Brand.Name,
             new CategoryRefDto(product.Category.Id, product.Category.Slug, product.Category.Name),
             ImageOf(product),
             PackSizeOf(product),

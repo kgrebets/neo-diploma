@@ -1,13 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
 using BuyKo.Services.Search;
-using Microsoft.AspNetCore.Mvc.Testing;
+using BuyKo.Tests.Database;
 
 namespace BuyKo.Tests.Api;
 
-public sealed class AutocompleteApiTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+[Collection(DatabaseCollection.Name)]
+public sealed class AutocompleteApiTests(DatabaseFixture database)
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = database.Api.CreateClient();
 
     [Fact]
     public async Task ReturnsProductsAndCategories_ForThreeCharacters()

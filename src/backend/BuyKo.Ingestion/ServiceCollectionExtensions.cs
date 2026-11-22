@@ -1,6 +1,9 @@
 using System.Net;
+using BuyKo.Data;
 using BuyKo.Ingestion.Crawling;
 using BuyKo.Ingestion.Fetching;
+using BuyKo.Ingestion.Importing;
+using BuyKo.Ingestion.Matching;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -8,6 +11,10 @@ namespace BuyKo.Ingestion;
 
 public static class ServiceCollectionExtensions
 {
+    /// <summary>
+    /// Crawling, the database import and matching. The database (connection string <c>ConnectionStrings:BuyKo</c>)
+    /// is only opened by <see cref="StoreImporter"/> and <see cref="OfferMatchingRunner"/>; crawling alone works without it.
+    /// </summary>
     public static IServiceCollection AddBuyKoIngestion(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
@@ -27,6 +34,10 @@ public static class ServiceCollectionExtensions
             });
 
         services.AddTransient<CatalogCrawler>();
+
+        services.AddBuyKoData();
+        services.AddScoped<StoreImporter>();
+        services.AddScoped<OfferMatchingRunner>();
         return services;
     }
 }

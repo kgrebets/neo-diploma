@@ -1,17 +1,15 @@
+using BuyKo.Data.Database;
 using BuyKo.Data.Entities;
-using BuyKo.Data.InMemory;
+using Microsoft.EntityFrameworkCore;
 
 namespace BuyKo.Data.DbServices;
 
-internal sealed class CategoryDbService(InMemoryDatabase db) : ICategoryDbService
+internal sealed class CategoryDbService(BuyKoDbContext db) : ICategoryDbService
 {
-    public Task<IReadOnlyList<CategoryEntity>> GetAllAsync(CancellationToken ct = default)
-    {
-        IReadOnlyList<CategoryEntity> categories = db.Categories
+    public async Task<IReadOnlyList<CategoryEntity>> GetAllAsync(CancellationToken ct = default) =>
+        await db.Categories
+            .AsNoTracking()
             .OrderBy(c => c.SortOrder)
             .ThenBy(c => c.Id)
-            .ToList();
-
-        return Task.FromResult(categories);
-    }
+            .ToListAsync(ct);
 }

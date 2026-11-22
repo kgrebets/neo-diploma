@@ -1,14 +1,16 @@
 using BuyKo.Data.DbServices;
 using BuyKo.Data.Entities;
 using BuyKo.Services.Optimization;
+using BuyKo.Tests.Database;
 using static BuyKo.Tests.TestData;
 
 namespace BuyKo.Tests.Services;
 
-public sealed class OptimizationServiceTests
+[Collection(DatabaseCollection.Name)]
+public sealed class OptimizationServiceTests(DatabaseFixture database)
 {
-    private static OptimizationService CreateService(params ProductEntity[] products) =>
-        new(new ProductDbService(Database(products)));
+    private OptimizationService CreateService(params ProductEntity[] products) =>
+        new(new ProductDbService(database.Seed(products)));
 
     [Fact]
     public async Task ReportsUnavailableLines_AndLeavesThemOutOfThePlans()

@@ -3,13 +3,36 @@
 Вебсервіс порівняння цін на товари для домашніх тварин: збираєш кошик — BuyKo показує, де купити все дешевше.
 Магістерський проєкт. Опис продукту: [docs/BuyKo_Project_Overview.md](docs/BuyKo_Project_Overview.md).
 
-**Стек:** Angular 22 · ASP.NET Core (.NET 10). Дані поки захардкоджені в бекенді.
+**Стек:** Angular 22 · ASP.NET Core (.NET 10) · PostgreSQL (Neon, EF Core). Схема БД: [docs/database.md](docs/database.md).
 
 ## Вимоги
 
 - .NET SDK 10
 - Node.js 22.22+, 24.15+ або 26+
+- База PostgreSQL (проєкт використовує безкоштовний [Neon](https://neon.tech)) і її рядок підключення
 - Visual Studio 2026 (solution-файли `.slnx`) або VS Code з C# Dev Kit
+
+## База даних
+
+Рядок підключення зберігається в user secrets (`%APPDATA%\Microsoft\UserSecrets\buyko-backend`), а не в репозиторії.
+Одне сховище на всіх: API, воркер, `dotnet ef` і тести. Підходить і формат Neon `postgresql://…?sslmode=require`,
+і формат Npgsql `Host=…;Username=…`:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:BuyKo" '<рядок підключення>' --project src/backend/BuyKo.Api
+```
+
+Створити або оновити таблиці (міграції з `src/backend/BuyKo.Data/Database/Migrations`):
+
+```powershell
+dotnet tool restore
+```
+
+```powershell
+dotnet ef database update --project src/backend/BuyKo.Data
+```
+
+На сервері рядок підключення задає змінна середовища `ConnectionStrings__BuyKo`.
 
 ## Запуск
 
@@ -18,25 +41,30 @@
 - **Термінал:** `dotnet run --project src/backend/BuyKo.Api`
 
 Браузер відкриє сайт на http://localhost:4200. API працює на http://localhost:5080,
-документація API — http://localhost:5080/scalar.
+документація API — http://localhost:5080/scalar. Товари на сайті — ті, що зібрав воркер (нижче).
 
 Під час першого запуску бекенд сам виконає `npm install`, а Angular стартує в окремому вікні консолі.
 Закривати це вікно не треба: воно зупиниться разом з API.
 
 ## Збір даних з магазинів
 
-Воркер обходить каталоги, описані в `src/backend/BuyKo.Ingestion.Worker/stores/*.json`, і друкує
-пропозиції у форматі «назва — магазин — фасування — ціна». До одного магазину — не частіше одного запиту на секунду.
+Воркер обходить каталоги, описані в `src/backend/BuyKo.Ingestion.Worker/stores/*.json`, друкує пропозиції у форматі
+«назва — магазин — фасування — ціна» й записує їх у базу, а потім зіставляє нові пропозиції з товарами.
+До одного магазину — не частіше одного запиту на секунду.
 
 - **Visual Studio 2026:** відкрити `BuyKo.Worker.slnx`, натиснути F5. Воркер там стартовий проєкт.
 - **VS Code:** F5 → «Worker (appsettings.json)».
 - **Термінал:** `dotnet run --project src/backend/BuyKo.Ingestion.Worker`
 
-Скільки сторінок читати в кожному каталозі, задає `Ingestion:MaxPages` у
-`src/backend/BuyKo.Ingestion.Worker/appsettings.json` (0 — увесь каталог).
-Деталі: [docs/architecture.md](docs/architecture.md#збір-даних).
+Налаштування — розділ `Ingestion` у `src/backend/BuyKo.Ingestion.Worker/appsettings.json`:
+`MaxPages` — скільки сторінок читати в кожному каталозі (0 — увесь каталог), `Store` — лише один магазин,
+`DryRun` — лише вивід у консоль, без бази (для перевірки конфігу магазину). Для одного запуску:
+`-- --store rost --max-pages 1 --dry-run true`. Деталі: [docs/architecture.md](docs/architecture.md#збір-даних).
 
 ## Тести
+
+Тести бекенду працюють зі справжнім PostgreSQL: поруч із робочою базою вони самі створюють і використовують
+`<база>_tests` та `<база>_api_tests` (той самий рядок підключення). Робочу базу тести не чіпають.
 
 ```bash
 dotnet test BuyKo.slnx
@@ -50,6 +78,7 @@ npm --prefix src/frontend test -- --watch=false
 
 | Шлях | Що там |
 |---|---|
-| `src/backend` | API на .NET: Controller → Service → DbService; воркер збору даних `BuyKo.Ingestion.Worker`; тести |
+| `src/backend` | API на .NET: Controller → Service → DbService (EF Core); воркер збору даних `BuyKo.Ingestion.Worker`; тести |
 | `src/frontend` | Angular SPA |
-| `docs/` | Опис проєкту, контракт API, архітектура, roadmap, макет головної |
+| `docs/` | Опис проєкту, контракт API, схема БД, архітектура, roadmap, макет головної |
+| `dotnet-tools.json` | Закріплена версія `dotnet-ef` |

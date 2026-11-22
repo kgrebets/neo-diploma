@@ -1,15 +1,17 @@
 using BuyKo.Data.DbServices;
 using BuyKo.Data.Entities;
 using BuyKo.Services.Products;
+using BuyKo.Tests.Database;
 using static BuyKo.Tests.TestData;
 
 namespace BuyKo.Tests.Services;
 
 /// <summary>Product page data: unit prices, price range, pack-size variants and alternatives.</summary>
-public sealed class ProductDetailsTests
+[Collection(DatabaseCollection.Name)]
+public sealed class ProductDetailsTests(DatabaseFixture database)
 {
-    private static ProductService CreateService(params ProductEntity[] products) =>
-        new(new ProductDbService(Database(products)));
+    private ProductService CreateService(params ProductEntity[] products) =>
+        new(new ProductDbService(database.Seed(products)));
 
     [Theory]
     [InlineData(2, PackUnit.Kg, 598, "kg", 299)]
@@ -66,7 +68,7 @@ public sealed class ProductDetailsTests
     {
         var service = CreateService(
             Product(1, lineKey: "indoor", offers: [Offer(1, 600m)]),
-            Product(2, lineKey: "indoor", offers: [Offer(1, 200m)]),                // own variant: excluded
+            Product(2, lineKey: "indoor", packSize: 400, unit: PackUnit.G, offers: [Offer(1, 200m)]), // own variant: excluded
             Product(3, offers: [Offer(1, 1000m)]),
             Product(4, offers: [Offer(1, 550m)]),
             Product(5, offers: [Offer(1, 300m, inStock: false)]),                    // unavailable: last

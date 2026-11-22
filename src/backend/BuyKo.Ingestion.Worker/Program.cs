@@ -16,6 +16,7 @@ builder.Configuration.AddCommandLine(args, new Dictionary<string, string>
 {
     ["--store"] = $"{IngestionOptions.SectionName}:{nameof(IngestionOptions.Store)}",
     ["--max-pages"] = $"{IngestionOptions.SectionName}:{nameof(IngestionOptions.MaxPages)}",
+    ["--dry-run"] = $"{IngestionOptions.SectionName}:{nameof(IngestionOptions.DryRun)}",
 });
 
 builder.Logging.AddSimpleConsole(o =>

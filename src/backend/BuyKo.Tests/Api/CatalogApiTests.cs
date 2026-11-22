@@ -4,14 +4,15 @@ using BuyKo.Services.Categories;
 using BuyKo.Services.Common;
 using BuyKo.Services.Products;
 using BuyKo.Services.Stores;
-using Microsoft.AspNetCore.Mvc.Testing;
+using BuyKo.Tests.Database;
 
 namespace BuyKo.Tests.Api;
 
 /// <summary>End-to-end HTTP tests against the real app with the hardcoded demo data.</summary>
-public sealed class CatalogApiTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+[Collection(DatabaseCollection.Name)]
+public sealed class CatalogApiTests(DatabaseFixture database)
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = database.Api.CreateClient();
 
     [Fact]
     public async Task Categories_ReturnsAllCategories_WithProducts()

@@ -1,18 +1,24 @@
 using System.Diagnostics;
+using BuyKo.Data.Entities;
 using BuyKo.Ingestion.Configuration;
 using BuyKo.Ingestion.Crawling;
 using BuyKo.Ingestion.Fetching;
+using BuyKo.Ingestion.Importing;
+using BuyKo.Ingestion.Matching;
 using BuyKo.Ingestion.Output;
 using Microsoft.Extensions.Options;
 
 namespace BuyKo.Ingestion.Worker;
 
 /// <summary>
-/// One run: loads the store configs, crawls every catalog and prints each offer to the console, then exits.
-/// Exit code 0 on success, 1 on an error or when a store refused access, 2 when there is nothing to crawl.
+/// One run, then exit: for every store crawls its catalogs, writes the offers to the database (<see cref="StoreImporter"/>)
+/// and prints them; then matches the new offers to products (<see cref="OfferMatchingRunner"/>).
+/// With <c>Ingestion:DryRun</c> it only crawls and prints. Exit code 0 on success, 1 on an error or when a store
+/// refused access, 2 when there is nothing to crawl.
 /// </summary>
 internal sealed class CatalogCrawlWorker(
     CatalogCrawler crawler,
+    IServiceScopeFactory scopes,
     IOptions<IngestionOptions> options,
     IHostApplicationLifetime lifetime,
     ILogger<CatalogCrawlWorker> logger) : BackgroundService
@@ -35,13 +41,31 @@ internal sealed class CatalogCrawlWorker(
                 return;
             }
 
+            Console.WriteLine(settings.DryRun
+                ? "Режим перевірки (Ingestion:DryRun): лише вивід у консоль, база даних не змінюється."
+                : "Пропозиції записуються в базу даних (ConnectionStrings:BuyKo), після всіх магазинів — зіставлення з товарами.");
+
+            if (!settings.DryRun && DatabaseSetupError() is { } error)
+            {
+                logger.LogError("{Error}", error);
+                Environment.ExitCode = 1;
+                return;
+            }
+
             foreach (var store in stores)
             {
                 try
                 {
-                    foreach (var catalog in store.Catalogs)
+                    if (settings.DryRun)
                     {
-                        await CrawlCatalogAsync(store, catalog, settings.MaxPages, stoppingToken);
+                        foreach (var catalog in store.Catalogs)
+                        {
+                            await CrawlCatalogAsync(store, catalog, settings.MaxPages, stoppingToken);
+                        }
+                    }
+                    else
+                    {
+                        await ImportStoreAsync(store, settings.MaxPages, stoppingToken);
                     }
                 }
                 catch (AccessDeniedException ex)
@@ -54,6 +78,17 @@ internal sealed class CatalogCrawlWorker(
                         : $"{store.Name}: доступ заборонено ({(int?)ex.StatusCode}). Магазин пропущено.");
                     Console.WriteLine("Захист не обходимо: потрібен дозвіл магазину для BuyKoBot або інше джерело даних (фід, API).");
                 }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // The run is already marked failed in sync_runs; go on with the next store.
+                    Environment.ExitCode = 1;
+                    logger.LogError(ex, "{Store}: import failed.", store.Id);
+                }
+            }
+
+            if (!settings.DryRun)
+            {
+                await MatchAsync(stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -71,12 +106,69 @@ internal sealed class CatalogCrawlWorker(
         }
     }
 
+    /// <summary>Fails before any request when the database is not configured (e.g. no connection string), instead of per store.</summary>
+    private string? DatabaseSetupError()
+    {
+        try
+        {
+            using var scope = scopes.CreateScope();
+            scope.ServiceProvider.GetRequiredService<StoreImporter>();
+            return null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    private static async Task<StoreImportResult> ImportWithAsync(
+        IServiceScopeFactory scopes, StoreConfig store, int maxPages, Action<CatalogConfig, CrawledPage> onPage, CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<StoreImporter>().ImportAsync(store, maxPages, onPage, ct);
+    }
+
+    private async Task ImportStoreAsync(StoreConfig store, int maxPages, CancellationToken ct)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        CatalogConfig? current = null;
+
+        var result = await ImportWithAsync(scopes, store, maxPages, (catalog, page) =>
+        {
+            if (!ReferenceEquals(catalog, current))
+            {
+                current = catalog;
+                PrintCatalogHeader(store, catalog, maxPages);
+            }
+
+            PrintPage(page);
+        }, ct);
+
+        Console.WriteLine();
+        Console.WriteLine(
+            $"{store.Name}: записано сторінок {result.Pages}, пропозицій {result.OffersSeen} " +
+            $"(нових {result.Created}, змінилась ціна чи наявність {result.Changed}" +
+            (result.WithoutPrice > 0 ? $", без ціни не збережено {result.WithoutPrice}" : "") +
+            $") за {stopwatch.Elapsed:mm\\:ss}.");
+        Console.WriteLine(result.Status == SyncRunStatus.Succeeded
+            ? "Каталог прочитано повністю: «ціни оновлено» магазину пересунуто на цей імпорт."
+            : "Прочитано не весь каталог (Ingestion:MaxPages): ціни оновлено, але «ціни оновлено» магазину не змінювалось.");
+    }
+
+    private async Task MatchAsync(CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var result = await scope.ServiceProvider.GetRequiredService<OfferMatchingRunner>().RunAsync(ct);
+
+        Console.WriteLine();
+        Console.WriteLine(
+            $"Зіставлення: чекало {result.Pending} пропозицій; додано до наявних товарів {result.Matched}, " +
+            $"нових товарів {result.NewProducts.Count}; чекають далі: без фасування {result.NoPackSize}, без бренду {result.NoBrand}.");
+    }
+
     private async Task CrawlCatalogAsync(StoreConfig store, CatalogConfig catalog, int maxPages, CancellationToken ct)
     {
-        Console.WriteLine();
-        Console.WriteLine($"{store.Name} · {catalog.Name} · {catalog.Url}");
-        var pages = maxPages > 0 ? $"сторінок: {maxPages}" : "увесь каталог";
-        Console.WriteLine($"Не частіше одного запиту на {store.GetRequestDelay().TotalSeconds:0.#} с · {pages} (Ingestion:MaxPages)");
+        PrintCatalogHeader(store, catalog, maxPages);
 
         var stopwatch = Stopwatch.StartNew();
         int pageCount = 0, products = 0, offers = 0, inStock = 0;
@@ -87,17 +179,29 @@ internal sealed class CatalogCrawlWorker(
             products += page.ProductCount;
             offers += page.Offers.Count;
             inStock += page.Offers.Count(o => o.InStock);
-
-            Console.WriteLine();
-            Console.WriteLine($"— сторінка {page.Page}{(page.LastPage is { } last ? $"/{last}" : "")} · товарів: {page.ProductCount} · пропозицій: {page.Offers.Count} —");
-            foreach (var offer in page.Offers)
-            {
-                Console.WriteLine(OfferLine.Format(offer));
-            }
+            PrintPage(page);
         }
 
         Console.WriteLine();
         Console.WriteLine($"Разом: сторінок {pageCount}, товарів {products}, пропозицій {offers} (у наявності {inStock}) за {stopwatch.Elapsed:mm\\:ss}.");
+    }
+
+    private static void PrintCatalogHeader(StoreConfig store, CatalogConfig catalog, int maxPages)
+    {
+        Console.WriteLine();
+        Console.WriteLine($"{store.Name} · {catalog.Name} · {catalog.Url}");
+        var pages = maxPages > 0 ? $"сторінок: {maxPages}" : "увесь каталог";
+        Console.WriteLine($"Не частіше одного запиту на {store.GetRequestDelay().TotalSeconds:0.#} с · {pages} (Ingestion:MaxPages)");
+    }
+
+    private static void PrintPage(CrawledPage page)
+    {
+        Console.WriteLine();
+        Console.WriteLine($"— сторінка {page.Page}{(page.LastPage is { } last ? $"/{last}" : "")} · товарів: {page.ProductCount} · пропозицій: {page.Offers.Count} —");
+        foreach (var offer in page.Offers)
+        {
+            Console.WriteLine(OfferLine.Format(offer));
+        }
     }
 
     private static string StoresDirectory(IngestionOptions settings) =>

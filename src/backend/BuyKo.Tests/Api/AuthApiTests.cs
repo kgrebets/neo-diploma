@@ -2,13 +2,16 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using BuyKo.Services.Auth;
-using Microsoft.AspNetCore.Mvc.Testing;
+using BuyKo.Tests.Database;
 
 namespace BuyKo.Tests.Api;
 
 /// <summary>Cookie session flows over HTTP. Every test uses its own client (own cookie jar).</summary>
-public sealed class AuthApiTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+[Collection(DatabaseCollection.Name)]
+public sealed class AuthApiTests(DatabaseFixture database)
 {
+    private readonly ApiFactory factory = database.Api;
+
     private static string UniqueEmail() => $"user-{Guid.NewGuid():N}@example.com";
 
     [Fact]

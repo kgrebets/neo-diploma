@@ -1,18 +1,20 @@
 using BuyKo.Data.DbServices;
-using BuyKo.Data.InMemory;
 using BuyKo.Services.Auth;
+using BuyKo.Tests.Database;
 using static BuyKo.Tests.TestData;
 
 namespace BuyKo.Tests.Services;
 
+[Collection(DatabaseCollection.Name)]
 public sealed class AuthServiceTests
 {
+    private readonly DatabaseFixture _database;
     private readonly AuthService _service;
 
-    public AuthServiceTests()
+    public AuthServiceTests(DatabaseFixture database)
     {
-        var db = new InMemoryDatabase([], [], []);
-        _service = new AuthService(new UserDbService(db), new Pbkdf2PasswordHasher(), new FixedTime(Now));
+        _database = database;
+        _service = new AuthService(new UserDbService(database.Seed()), new Pbkdf2PasswordHasher(), new FixedTime(Now));
     }
 
     [Fact]
@@ -57,7 +59,7 @@ public sealed class AuthServiceTests
     [Fact]
     public async Task SeededDemoAccount_CanSignIn()
     {
-        var db = SeedData.Create();
+        var db = await _database.SeedDemoAsync();
         var service = new AuthService(new UserDbService(db), new Pbkdf2PasswordHasher(), TimeProvider.System);
 
         var user = await service.LoginAsync("kostya@gmail.com", "Qwerty123");

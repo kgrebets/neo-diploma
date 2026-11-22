@@ -1,17 +1,31 @@
+using BuyKo.Data.Database;
 using BuyKo.Data.Entities;
-using BuyKo.Data.InMemory;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace BuyKo.Data.DbServices;
 
-/// <summary>In-memory users: registrations live until the API restarts; the seeded demo account always exists.</summary>
-internal sealed class UserDbService(InMemoryDatabase db) : IUserDbService
+internal sealed class UserDbService(BuyKoDbContext db) : IUserDbService
 {
     public Task<UserEntity?> FindByEmailAsync(string normalizedEmail, CancellationToken ct = default) =>
-        Task.FromResult(db.FindUser(u => u.Email == normalizedEmail));
+        db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == normalizedEmail, ct);
 
     public Task<UserEntity?> GetByIdAsync(int id, CancellationToken ct = default) =>
-        Task.FromResult(db.FindUser(u => u.Id == id));
+        db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
 
-    public Task<bool> TryAddAsync(UserEntity user, CancellationToken ct = default) =>
-        Task.FromResult(db.TryAddUser(user));
+    public async Task<bool> TryAddAsync(UserEntity user, CancellationToken ct = default)
+    {
+        db.Users.Add(user);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // The unique index on email decides, so two registrations at the same moment cannot both win.
+            db.Entry(user).State = EntityState.Detached;
+            return false;
+        }
+    }
 }

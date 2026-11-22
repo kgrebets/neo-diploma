@@ -1,12 +1,13 @@
 using BuyKo.Data.Entities;
+using static BuyKo.Data.Seeding.ReferenceData;
 
-namespace BuyKo.Data.InMemory;
+namespace BuyKo.Data.Seeding;
 
 /// <summary>
-/// Hardcoded demo data used until store importers and a real database exist.
-/// Stores and URLs are fictional (*.example domains); prices are illustrative.
-/// Edge cases are on purpose: out-of-stock offers (3, 23), a product nobody has
-/// in stock (4) and products missing from some stores.
+/// Demo catalog for development and API tests until the worker writes real store data: <see cref="DemoSeeder"/> inserts it
+/// into an empty database. Stores and URLs are fictional (*.example domains); prices are illustrative.
+/// Edge cases are on purpose: out-of-stock offers (3, 23), a product nobody has in stock (4)
+/// and products missing from some stores.
 /// </summary>
 internal static class SeedData
 {
@@ -14,29 +15,21 @@ internal static class SeedData
     private const int StoreB = 2;
     private const int StoreC = 3;
 
-    private const int CatFood = 1;
-    private const int DogFood = 2;
-    private const int Treats = 3;
-    private const int CatLitter = 4;
-    private const int Toys = 5;
-    private const int Accessories = 6;
-    private const int CareHygiene = 7;
-    private const int Vitamins = 8;
-
     private static readonly DateTimeOffset SyncedAt = new(2026, 11, 9, 6, 0, 0, TimeSpan.Zero);
 
-    private static readonly (int Id, string Name, string Url)[] StoreList =
+    private static readonly (int Id, string Code, string Name, string Url)[] StoreList =
     [
-        (StoreA, "Магазин A", "https://store-a.example"),
-        (StoreB, "Магазин B", "https://store-b.example"),
-        (StoreC, "Магазин C", "https://store-c.example"),
+        (StoreA, "store-a", "Магазин A", "https://store-a.example"),
+        (StoreB, "store-b", "Магазин B", "https://store-b.example"),
+        (StoreC, "store-c", "Магазин C", "https://store-c.example"),
     ];
 
-    public static InMemoryDatabase Create() => new(CreateCategories(), CreateStores(), CreateProducts(), CreateUsers());
+    /// <summary>Fresh entities on every call. Products of one brand get separate <see cref="BrandEntity"/> instances.</summary>
+    public static DemoData Create() => new(CreateStores(), CreateProducts(), CreateUsers());
 
     /// <summary>
-    /// Demo account that survives restarts (other registrations are kept in memory only):
-    /// kostya@gmail.com / Qwerty123. The hash is PBKDF2-SHA256 in the format of BuyKo.Services.Auth.Pbkdf2PasswordHasher.
+    /// Demo account: kostya@gmail.com / Qwerty123. The hash is PBKDF2-SHA256 in the format of
+    /// BuyKo.Services.Auth.Pbkdf2PasswordHasher.
     /// </summary>
     private static List<UserEntity> CreateUsers() =>
     [
@@ -49,21 +42,9 @@ internal static class SeedData
         },
     ];
 
-    private static List<CategoryEntity> CreateCategories() =>
-    [
-        Category(CatFood, "cat-food", "Корм для котів"),
-        Category(DogFood, "dog-food", "Корм для собак"),
-        Category(Treats, "treats", "Ласощі"),
-        Category(CatLitter, "cat-litter", "Наповнювачі для котів"),
-        Category(Toys, "toys", "Іграшки"),
-        Category(Accessories, "accessories", "Аксесуари"),
-        Category(CareHygiene, "care-hygiene", "Догляд та гігієна"),
-        Category(Vitamins, "vitamins", "Вітаміни та добавки"),
-    ];
-
     private static List<StoreEntity> CreateStores() =>
         StoreList
-            .Select(s => new StoreEntity { Id = s.Id, Name = s.Name, WebsiteUrl = s.Url, LastSyncAt = SyncedAt })
+            .Select(s => new StoreEntity { Id = s.Id, Code = s.Code, Name = s.Name, WebsiteUrl = s.Url, LastSyncAt = SyncedAt })
             .ToList();
 
     private static List<ProductEntity> CreateProducts() =>
@@ -179,33 +160,35 @@ internal static class SeedData
         return product;
     }
 
-    private static CategoryEntity Category(int id, string slug, string name) => new()
-    {
-        Id = id,
-        Slug = slug,
-        Name = name,
-        ImageUrl = $"/images/categories/{slug}.svg",
-        SortOrder = id,
-    };
-
+    /// <summary>A product with its offers, already matched (the demo has no matching step).</summary>
     private static ProductEntity Product(
         int id, string name, string brand, int categoryId, decimal packSize, PackUnit unit, params OfferSeed[] offers) => new()
     {
         Id = id,
         Name = name,
-        Brand = brand,
+        Brand = new BrandEntity { Name = brand, Slug = BrandEntity.SlugOf(brand) },
         CategoryId = categoryId,
         PackSizeValue = packSize,
         PackSizeUnit = unit,
+        CreatedAt = SyncedAt,
+        UpdatedAt = SyncedAt,
         Offers = offers
             .Select(o => new OfferEntity
             {
                 StoreId = o.StoreId,
+                ExternalId = id.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                CategoryId = categoryId,
+                MatchStatus = MatchStatus.Confirmed,
+                Title = name,
+                Brand = brand,
+                Url = $"{StoreList.Single(s => s.Id == o.StoreId).Url}/products/{id}",
+                PackSizeValue = packSize,
+                PackSizeUnit = unit,
                 Price = o.Price,
                 OldPrice = o.OldPrice,
                 InStock = o.IsInStock,
-                Url = $"{StoreList.Single(s => s.Id == o.StoreId).Url}/products/{id}",
-                UpdatedAt = SyncedAt,
+                FirstSeenAt = SyncedAt,
+                LastSeenAt = SyncedAt,
             })
             .ToList(),
     };
@@ -218,3 +201,5 @@ internal static class SeedData
 
     private readonly record struct OfferSeed(int StoreId, decimal Price, decimal? OldPrice, bool IsInStock);
 }
+
+internal sealed record DemoData(IReadOnlyList<StoreEntity> Stores, IReadOnlyList<ProductEntity> Products, IReadOnlyList<UserEntity> Users);

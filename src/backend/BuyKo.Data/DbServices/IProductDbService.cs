@@ -2,12 +2,13 @@ using BuyKo.Data.Entities;
 
 namespace BuyKo.Data.DbServices;
 
+/// <summary>
+/// Products for the catalog. Every method that loads products loads them with category, brand and current offers
+/// (matched to the product and seen in the store's last successful import, in stock or not) with their stores.
+/// </summary>
 public interface IProductDbService
 {
-    /// <summary>
-    /// Products matching <paramref name="criteria"/>, ordered by id, with category,
-    /// offers and offer stores loaded.
-    /// </summary>
+    /// <summary>Products matching <paramref name="criteria"/>, ordered by id.</summary>
     Task<EntityPage<ProductEntity>> SearchAsync(ProductSearchCriteria criteria, CancellationToken ct = default);
 
     /// <summary>Product with category, offers and offer stores loaded, or null when not found.</summary>
