@@ -28,6 +28,20 @@ internal sealed class CatalogCrawlWorker(
         try
         {
             var settings = options.Value;
+            if (settings.MatchOnly)
+            {
+                Console.WriteLine("Лише зіставлення (Ingestion:MatchOnly): магазини не обходимо.");
+                if (DatabaseSetupError() is { } setupError)
+                {
+                    logger.LogError("{Error}", setupError);
+                    Environment.ExitCode = 1;
+                    return;
+                }
+
+                await MatchAsync(stoppingToken);
+                return;
+            }
+
             var (stores, skipped) = StoreSelection.Select(StoreConfigLoader.LoadDirectory(StoresDirectory(settings)), settings.Store);
             foreach (var store in skipped)
             {
@@ -158,12 +172,14 @@ internal sealed class CatalogCrawlWorker(
     private async Task MatchAsync(CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
-        var result = await scope.ServiceProvider.GetRequiredService<OfferMatchingRunner>().RunAsync(ct);
+        var run = await scope.ServiceProvider.GetRequiredService<OfferMatchingRunner>().RunAsync(ct);
+        var result = run.Matching;
 
         Console.WriteLine();
         Console.WriteLine(
             $"Зіставлення: чекало {result.Pending} пропозицій; додано до наявних товарів {result.Matched}, " +
             $"нових товарів {result.NewProducts.Count}; чекають далі: без фасування {result.NoPackSize}, без бренду {result.NoBrand}.");
+        Console.WriteLine($"Каталог: злито дублікатів {run.Merged}, оновлено назв {run.Renamed}.");
     }
 
     private async Task CrawlCatalogAsync(StoreConfig store, CatalogConfig catalog, int maxPages, CancellationToken ct)

@@ -26,5 +26,7 @@ internal sealed class MatchingDbService(BuyKoDbContext db) : IMatchingDbService
 
     public void AddProduct(ProductEntity product) => db.Products.Add(product);
 
+    public void RemoveProduct(ProductEntity product) => db.Products.Remove(product);
+
     public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 }

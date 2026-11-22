@@ -13,7 +13,8 @@ public sealed class MatchingTests
 
     [Theory]
     [InlineData("Royal Canin сухий корм д/котів FIT32", null, "32 canin fit royal")]
-    [InlineData("Royal Canin сухий корм д/котів FIT32", "ROYAL CANIN", "32 fit")]
+    [InlineData("Royal Canin сухий корм д/котів FIT32", "ROYAL CANIN", "fit")] // 32 is Royal Canin's protein share
+    [InlineData("Brit Care Cat Sterilised 32", "Brit", "32 care sterilised")]
     [InlineData("Корм для котів «Мяу!» з м'ясом", null, "мясом мяу")]
     [InlineData("Opti Meal корм сухий д/котів Sterilised", "Optimeal", "sterilised")]
     public void DistinctiveWords_SplitLettersFromDigits_DropBrandAndGenericWords(string title, string? brand, string expected)
@@ -33,7 +34,7 @@ public sealed class MatchingTests
         var product = Assert.Single(result.NewProducts);
         Assert.Equal("Royal Canin Indoor 27, 2 кг", product.Name);
         Assert.Equal(("Royal Canin", "royal-canin"), (product.Brand.Name, product.Brand.Slug));
-        Assert.Equal("royal-canin-27-indoor", product.LineKey);
+        Assert.Equal("royal-canin-indoor", product.LineKey);
         Assert.Equal((2m, PackUnit.Kg, 1), (product.PackSizeValue, product.PackSizeUnit, product.CategoryId));
         Assert.Same(offer, Assert.Single(product.Offers));
         Assert.Equal((MatchStatus.Auto, (decimal?)null), (offer.MatchStatus, offer.MatchScore));
@@ -80,7 +81,7 @@ public sealed class MatchingTests
         var result = OfferMatcher.Match([small, big], [], [], Now);
 
         Assert.Equal(2, result.NewProducts.Count);
-        Assert.All(result.NewProducts, p => Assert.Equal("royal-canin-27-indoor", p.LineKey));
+        Assert.All(result.NewProducts, p => Assert.Equal("royal-canin-indoor", p.LineKey));
         Assert.Same(result.NewProducts[0].Brand, result.NewProducts[1].Brand);
     }
 
@@ -119,6 +120,9 @@ public sealed class MatchingTests
             Id = 42, Name = "Optimeal Sterilised індичка овес, 800 г", Brand = brand, BrandId = 7, CategoryId = 1,
             PackSizeValue = 800, PackSizeUnit = PackUnit.G,
         };
+        var known = Offer(PetHouse, "Optimeal Sterilised індичка та овес", "Optimeal", 800, PackUnit.G);
+        known.MatchStatus = MatchStatus.Auto;
+        product.Offers.Add(known);
         var offer = Offer(Rost, "Opti Meal корм сухий д/котів Sterilised індичка овес", null, 800, PackUnit.G);
 
         var result = OfferMatcher.Match([offer], [brand], [product], Now);

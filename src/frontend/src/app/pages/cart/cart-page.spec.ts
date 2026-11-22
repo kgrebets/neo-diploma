@@ -129,7 +129,7 @@ describe('CartPage', () => {
     await openWithDemoCart();
     const options = root.querySelectorAll<HTMLLabelElement>('.option');
     expect(text(options[1].querySelector('.option__title'))).toBe('Все в одному магазині');
-    expect(text(options[1].querySelector('.option__note'))).toBe('+77 ₴ до мінімальної суми');
+    expect(text(options[1].querySelector('.option__note'))).toBe('+77 ₴ (+6,5%) до мінімальної суми');
 
     options[1].querySelector<HTMLInputElement>('input')!.click();
     await fixture.whenStable();

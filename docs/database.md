@@ -61,8 +61,8 @@ users 1─* cart_items *─1 products
 | id | int, PK | |
 | category_id | int, FK → categories | |
 | brand_id | int, FK → brands | |
-| name | text | Назва для покупця, з фасуванням: «Royal Canin Indoor 27, 2 кг» |
-| line_key | text, null | Ключ лінійки, що об'єднує фасування: `royal-canin-indoor-27` (400 г / 2 кг / 10 кг). Null — товар без інших фасувань |
+| name | text | Назва для покупця: бренд + серія [+ для кого] [, смак], фасування — «Royal Canin Indoor 27, 2 кг». Без категорії («Сухий корм для котів»). Для автоматично зіставлених товарів її оновлює воркер (`ProductNaming`) |
+| line_key | text, null | Ключ лінійки, що об'єднує фасування: `royal-canin-indoor` (400 г / 2 кг / 10 кг) — бренд і значущі слова назви. Null — товар без інших фасувань |
 | pack_size_value | numeric(10,3) | Кількість у фасуванні: 2 |
 | pack_size_unit | text, check | Одиниця: `kg`, `g`, `l`, `ml`, `pcs` (як enum `PackUnit`) |
 | image_url | text, null | Фото товару |
@@ -179,7 +179,7 @@ PK (`user_id`, `product_id`). Цін у кошику немає: їх рахує
 | `categories` | Міграція (`HasData`, `BuyKo.Data/Seeding/ReferenceData.cs`) |
 | `stores` | Воркер (`StoreImporter`): за `code` = id конфігу `stores/<id>.json`, назва й сайт — з конфігу |
 | `offers`, `sync_runs`, `stores.last_sync_at` | Воркер (`StoreImporter`): upsert за (`store_id`, `external_id`) з `ScrapedOffer`: `external_id` = `VariantId ?? ProductId ?? Url`, `external_product_id` = `ProductId` |
-| `brands`, `products`, `offers.product_id` і `match_*` | Воркер після всіх магазинів: автоматичне зіставлення v1 (`OfferMatcher`, опис — `docs/architecture.md` → «Збір даних»); ручна перевірка `/admin/matches` — пізніше |
+| `brands`, `products`, `offers.product_id` і `match_*` | Воркер після всіх магазинів: автоматичне зіставлення (`OfferMatcher`) і приведення каталогу до правил — злиття дублікатів, назви, `line_key` (`CatalogTidier`); опис — `docs/architecture.md` → «Збір даних». Ручна перевірка `/admin/matches` — пізніше |
 | `users`, `cart_items` | API |
 
 Демо-каталог (`Seeding/SeedData.cs`: магазини A–C, 26 товарів, демо-акаунт) у робочу базу не потрапляє:

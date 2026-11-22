@@ -19,5 +19,8 @@ public interface IMatchingDbService
     /// <summary>Adds a new product, with its new brand if it has one.</summary>
     void AddProduct(ProductEntity product);
 
+    /// <summary>Deletes a product that has given its offers to another one (merge).</summary>
+    void RemoveProduct(ProductEntity product);
+
     Task SaveChangesAsync(CancellationToken ct = default);
 }

@@ -9,9 +9,11 @@ namespace BuyKo.Ingestion.Matching;
 /// <item>no recognized pack size → it waits (a product needs one);</item>
 /// <item>brand: the store's brand, or a known brand found in the title ("ProPlan" = "Pro Plan"); none → it waits;</item>
 /// <item>candidates: products of the same brand, category and pack size (400 г = 0,4 кг) that this store does not sell yet;</item>
-/// <item>the candidate with the most similar distinctive words (Jaccard ≥ <see cref="Threshold"/>) gets the offer;</item>
-/// <item>otherwise the offer becomes a new product, and later offers can match it.</item>
+/// <item>the candidate whose offers' titles have the most similar distinctive words (Jaccard ≥ <see cref="Threshold"/>,
+///   <see cref="MatchText.Distinctive"/>) gets the offer;</item>
+/// <item>otherwise the offer becomes a new product named by <see cref="ProductNaming"/>, and later offers can match it.</item>
 /// </list>
+/// Comparing with the stores' titles, not with the product's name, keeps matching independent of how products are named.
 /// Precision over recall: a missed match leaves two cards, a wrong one compares different goods.
 /// </summary>
 internal static class OfferMatcher
@@ -23,8 +25,7 @@ internal static class OfferMatcher
     public static MatchingResult Match(
         IReadOnlyList<OfferEntity> pending, List<BrandEntity> brands, List<ProductEntity> products, DateTimeOffset now)
     {
-        // Entities do not override Equals, so the dictionary compares references.
-        var words = products.ToDictionary(p => p, Distinctive);
+        var words = new OfferWords();
         var newProducts = new List<ProductEntity>();
         int matched = 0, noPackSize = 0, noBrand = 0;
 
@@ -44,29 +45,30 @@ internal static class OfferMatcher
             }
 
             var pack = new PackSize(packValue, packUnit);
-            var offerWords = MatchText.Distinctive(offer.Title, brand.Name);
+            var offerWords = words.Of(offer, brand);
 
-            var best = products
-                .Where(p => ReferenceEquals(p.Brand, brand) && p.CategoryId == offer.CategoryId
-                    && SameAmount(new PackSize(p.PackSizeValue, p.PackSizeUnit), pack)
-                    && p.Offers.All(o => o.StoreId != offer.StoreId))
-                .Select(p => (Product: p, Score: MatchText.Jaccard(offerWords, words[p])))
-                .Where(c => c.Score >= Threshold)
-                .OrderByDescending(c => c.Score)
-                .ThenBy(c => c.Product.Id == 0 ? int.MaxValue : c.Product.Id)
-                .FirstOrDefault();
+            var best = MatchText.Best(
+                products
+                    .Where(p => ReferenceEquals(p.Brand, brand) && p.CategoryId == offer.CategoryId && p.Offers.Count > 0
+                        && SameAmount(new PackSize(p.PackSizeValue, p.PackSizeUnit), pack)
+                        && p.Offers.All(o => o.StoreId != offer.StoreId))
+                    .Select(p =>
+                    {
+                        var (score, flavorIgnored) = BestPair([offerWords], p.Offers.Select(o => words.Of(o, brand)));
+                        return (p, score, flavorIgnored);
+                    }),
+                Threshold);
 
-            if (best.Product is { } product)
+            if (best is { } match)
             {
-                Link(offer, product, (decimal)Math.Round(best.Score, 3));
+                Link(offer, match.Item, (decimal)Math.Round(match.Score, 3));
                 matched++;
                 continue;
             }
 
-            product = NewProduct(offer, brand, pack, offerWords, products, now);
+            var product = NewProduct(offer, brand, pack, offerWords, products, now);
             Link(offer, product, score: null);
             products.Add(product);
-            words[product] = offerWords;
             newProducts.Add(product);
         }
 
@@ -103,8 +105,7 @@ internal static class OfferMatcher
     private static ProductEntity NewProduct(
         OfferEntity offer, BrandEntity brand, PackSize pack, HashSet<string> words, List<ProductEntity> products, DateTimeOffset now)
     {
-        // Pack sizes of one line share the key: "royal-canin-27-indoor" for 400 г, 2 кг and 10 кг.
-        string? lineKey = words.Count == 0 ? null : $"{brand.Slug}-{string.Join('-', words.Order(StringComparer.Ordinal))}";
+        var lineKey = LineKey(brand, words);
         if (lineKey is not null && products.Any(p => ReferenceEquals(p.Brand, brand) && p.LineKey == lineKey
             && SameAmount(new PackSize(p.PackSizeValue, p.PackSizeUnit), pack)))
         {
@@ -112,13 +113,9 @@ internal static class OfferMatcher
             lineKey = null;
         }
 
-        var name = PackSizeParser.TryFind(offer.Title, out var inTitle, out _, out _) && SameAmount(inTitle, pack)
-            ? offer.Title
-            : $"{offer.Title}, {pack}";
-
         return new ProductEntity
         {
-            Name = name,
+            Name = ProductNaming.DisplayName(offer.Title, brand.Name, pack),
             Brand = brand,
             CategoryId = offer.CategoryId,
             PackSizeValue = pack.Value,
@@ -130,7 +127,21 @@ internal static class OfferMatcher
         };
     }
 
-    private static void Link(OfferEntity offer, ProductEntity product, decimal? score)
+    /// <summary>The most similar pair of titles from two groups (a full match beats one that needed to ignore a flavor).</summary>
+    internal static (double Score, bool FlavorIgnored) BestPair(IEnumerable<HashSet<string>> a, IEnumerable<HashSet<string>> b)
+    {
+        var others = b.ToList();
+        return a.SelectMany(x => others.Select(y => MatchText.Similarity(x, y)))
+            .OrderByDescending(s => s.Score)
+            .ThenBy(s => s.FlavorIgnored)
+            .FirstOrDefault();
+    }
+
+    /// <summary>Pack sizes of one line share the key: "royal-canin-indoor" for 400 г, 2 кг and 10 кг; no words — no line.</summary>
+    internal static string? LineKey(BrandEntity brand, IReadOnlySet<string> words) =>
+        words.Count == 0 ? null : $"{brand.Slug}-{string.Join('-', words.Order(StringComparer.Ordinal))}";
+
+    internal static void Link(OfferEntity offer, ProductEntity product, decimal? score)
     {
         product.Offers.Add(offer);
         if (product.Id != 0)
@@ -142,16 +153,8 @@ internal static class OfferMatcher
         offer.MatchScore = score;
     }
 
-    private static HashSet<string> Distinctive(ProductEntity product)
-    {
-        // A product's name is its first offer's title plus ", <pack>"; the pack is not a distinctive word.
-        var suffix = $", {new PackSize(product.PackSizeValue, product.PackSizeUnit)}";
-        var title = product.Name.EndsWith(suffix, StringComparison.Ordinal) ? product.Name[..^suffix.Length] : product.Name;
-        return MatchText.Distinctive(title, product.Brand.Name);
-    }
-
     /// <summary>400 г and 0,4 кг are the same amount; weight never equals volume or pieces.</summary>
-    private static bool SameAmount(PackSize a, PackSize b) => Base(a) == Base(b);
+    internal static bool SameAmount(PackSize a, PackSize b) => Base(a) == Base(b);
 
     private static (string Kind, decimal Amount) Base(PackSize pack) => pack.Unit switch
     {
@@ -171,4 +174,21 @@ internal static class OfferMatcher
 public sealed record MatchingResult(int Pending, int Matched, IReadOnlyList<ProductEntity> NewProducts, int NoPackSize, int NoBrand)
 {
     public static readonly MatchingResult Nothing = new(0, 0, [], 0, 0);
+}
+
+/// <summary>Distinctive words of offer titles, computed once per offer (brand is part of the key: it is removed from the words).</summary>
+internal sealed class OfferWords
+{
+    private readonly Dictionary<(OfferEntity, BrandEntity), HashSet<string>> _cache = [];
+
+    public HashSet<string> Of(OfferEntity offer, BrandEntity brand)
+    {
+        if (!_cache.TryGetValue((offer, brand), out var words))
+        {
+            words = MatchText.Distinctive(offer.Title, brand.Name);
+            _cache[(offer, brand)] = words;
+        }
+
+        return words;
+    }
 }

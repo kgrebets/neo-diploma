@@ -58,8 +58,10 @@ dotnet ef database update --project src/backend/BuyKo.Data
 
 Налаштування — розділ `Ingestion` у `src/backend/BuyKo.Ingestion.Worker/appsettings.json`:
 `MaxPages` — скільки сторінок читати в кожному каталозі (0 — увесь каталог), `Store` — лише один магазин,
-`DryRun` — лише вивід у консоль, без бази (для перевірки конфігу магазину). Для одного запуску:
-`-- --store rost --max-pages 1 --dry-run true`. Деталі: [docs/architecture.md](docs/architecture.md#збір-даних).
+`DryRun` — лише вивід у консоль, без бази (для перевірки конфігу магазину), `MatchOnly` — без обходу магазинів, лише
+зіставлення й приведення каталогу до правил (після їх зміни). Для одного запуску:
+`-- --store rost --max-pages 1 --dry-run true` або `-- --match-only true`.
+Деталі: [docs/architecture.md](docs/architecture.md#збір-даних).
 
 ## Тести
 

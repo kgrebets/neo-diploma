@@ -12,7 +12,9 @@
       />
       <span class="option__radio" aria-hidden="true"></span>
       <span class="option__body">
-        <span class="option__title">Мінімальна сума <span class="option__badge">Найвигідніше</span></span>
+        <span class="option__title"
+          >Мінімальна сума <span class="option__badge">Найвигідніше</span></span
+        >
         <span class="option__desc">Кожен товар — там, де він найдешевший</span>
         <span class="option__sum">
           <span class="option__total">{{ cheapest().total | uah }}</span>
@@ -37,7 +39,13 @@
         <span class="option__sum">
           <span class="option__total">{{ fewest().total | uah }}</span>
           @if (extraCost() > 0) {
-            <span class="option__note option__note--warn">+{{ extraCost() | uah }} до мінімальної суми</span>
+            <span class="option__note option__note--warn">
+              +{{ extraCost() | uah }}
+              @if (extraPercent()) {
+                ({{ extraPercent() }})
+              }
+              до мінімальної суми
+            </span>
           } @else {
             <span class="option__note">{{ fewestNote() }}</span>
           }

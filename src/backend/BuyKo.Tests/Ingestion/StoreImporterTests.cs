@@ -116,7 +116,7 @@ public sealed class StoreImporterTests(DatabaseFixture database)
 
         var matching = await new OfferMatchingRunner(new MatchingDbService(db), new FakeTimeProvider(Start)).RunAsync(CancellationToken.None);
 
-        Assert.Equal((3, 0, 3), (matching.Pending, matching.Matched, matching.NewProducts.Count));
+        Assert.Equal((3, 0, 3), (matching.Matching.Pending, matching.Matching.Matched, matching.Matching.NewProducts.Count));
         var catalog = await new ProductDbService(database.NewContext())
             .SearchAsync(new ProductSearchCriteria(Text: "royal", CategorySlug: "cat-food", Skip: 0, Take: 10));
         Assert.Equal(
