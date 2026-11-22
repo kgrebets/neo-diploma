@@ -14,6 +14,12 @@ public sealed record StoreConfig
 
     public required Uri Website { get; init; }
 
+    /// <summary>
+    /// False keeps the store out of a run over all stores (e.g. while it blocks the crawler);
+    /// <c>--store &lt;id&gt;</c> still runs it, to check whether access is back.
+    /// </summary>
+    public bool Enabled { get; init; } = true;
+
     /// <summary>Pause between two requests to this store, at least <see cref="IngestionLimits.MinRequestDelay"/>.</summary>
     public int RequestDelayMs { get; init; } = (int)IngestionLimits.MinRequestDelay.TotalMilliseconds;
 
@@ -58,8 +64,14 @@ public sealed record PaginationConfig
 
 public sealed record ExtractionConfig
 {
-    /// <summary>Where the JSON comes from: <see cref="ExtractionSources.NextFlight"/> is the only source so far.</summary>
+    /// <summary>
+    /// Where the JSON comes from: <see cref="ExtractionSources.NextFlight"/>, <see cref="ExtractionSources.JsonScript"/>
+    /// or <see cref="ExtractionSources.JsonLd"/>.
+    /// </summary>
     public required string Source { get; init; }
+
+    /// <summary>Id of the script element with the JSON, for <see cref="ExtractionSources.JsonScript"/>, e.g. "serverApp-state".</summary>
+    public string? ScriptId { get; init; }
 
     /// <summary>Path to the products of the page, e.g. <c>..catalog.goods[*]</c>.</summary>
     public required string Products { get; init; }
@@ -136,6 +148,20 @@ public static class ExtractionSources
 {
     /// <summary>Next.js App Router flight data: <c>self.__next_f.push([1, "…"])</c> scripts in the HTML.</summary>
     public const string NextFlight = "nextFlight";
+
+    /// <summary>
+    /// JSON in a script element with an id (<see cref="ExtractionConfig.ScriptId"/>): Angular SSR transfer state
+    /// (<c>ng-state</c>, <c>serverApp-state</c>), Next.js Pages Router <c>__NEXT_DATA__</c>.
+    /// </summary>
+    public const string JsonScript = "jsonScript";
+
+    /// <summary>
+    /// schema.org markup: every <c>&lt;script type="application/ld+json"&gt;</c> block is a root
+    /// (products are usually <c>[?@type=Product]</c> with <c>offers.price</c> and <c>offers.availability</c>).
+    /// </summary>
+    public const string JsonLd = "jsonLd";
+
+    public static readonly IReadOnlyList<string> All = [NextFlight, JsonScript, JsonLd];
 }
 
 public static class IngestionLimits

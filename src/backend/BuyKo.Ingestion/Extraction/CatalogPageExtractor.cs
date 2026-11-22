@@ -14,9 +14,13 @@ internal static class CatalogPageExtractor
     public static ExtractedPage Extract(string html, Uri pageUrl, StoreConfig store)
     {
         var x = store.Extraction;
-        var roots = x.Source == ExtractionSources.NextFlight
-            ? NextFlightDecoder.Decode(html)
-            : throw new NotSupportedException($"Extraction source '{x.Source}' is not supported.");
+        var roots = x.Source switch
+        {
+            ExtractionSources.NextFlight => NextFlightDecoder.Decode(html),
+            ExtractionSources.JsonScript when x.ScriptId is not null => JsonScriptDecoder.Decode(html, x.ScriptId),
+            ExtractionSources.JsonLd => JsonScriptDecoder.DecodeLinkedData(html),
+            _ => throw new NotSupportedException($"Extraction source '{x.Source}' is not supported."),
+        };
 
         var offers = new List<ScrapedOffer>();
         var productIds = new List<string>();

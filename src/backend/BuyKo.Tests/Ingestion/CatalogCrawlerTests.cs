@@ -1,5 +1,6 @@
 using BuyKo.Ingestion.Configuration;
 using BuyKo.Ingestion.Crawling;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using static BuyKo.Tests.Ingestion.IngestionTestData;
 
@@ -68,6 +69,25 @@ public sealed class CatalogCrawlerTests
         Assert.Single(await Crawl(fetcher, Store(knowsLastPage: false)));
     }
 
+    [Theory]
+    [InlineData(1, LogLevel.Warning)] // nothing at all: the layout may have changed
+    [InlineData(2, LogLevel.Information)] // past the end of a catalog that does not tell its last page
+    public async Task EmptyPage_IsAWarningOnlyWhenItIsTheFirst(int emptyPage, LogLevel expected)
+    {
+        var pages = new Dictionary<string, string> { [Page1] = Page(0, 0, Product(1, "A", Variant(1, "2 кг", "100"))) };
+        pages[emptyPage == 1 ? Page1 : Page2] = "<html><body>Товарів не знайдено</body></html>";
+        var logger = new RecordingLogger();
+
+        var crawler = new CatalogCrawler(new FakePageFetcher(pages), logger);
+        await foreach (var _ in crawler.CrawlAsync(Store(knowsLastPage: false), Store().Catalogs[0], 10, CancellationToken.None))
+        {
+        }
+
+        var (level, message) = Assert.Single(logger.Entries);
+        Assert.Equal(expected, level);
+        Assert.Contains("no products", message);
+    }
+
     [Fact]
     public async Task RespectsMaxPagesAndPassesTheStoreDelay()
     {
@@ -118,5 +138,17 @@ public sealed class CatalogCrawlerTests
         }
 
         return pages;
+    }
+
+    private sealed class RecordingLogger : ILogger<CatalogCrawler>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, formatter(state, exception)));
     }
 }

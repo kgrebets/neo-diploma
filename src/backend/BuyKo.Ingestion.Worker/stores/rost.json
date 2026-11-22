@@ -1,0 +1,45 @@
+{
+  // РОСТ (rostmarket.com.ua) is a Magento 2 supermarket. The catalog page has no hydration data, but it has
+  // schema.org markup: <script type="application/ld+json">[ { "@type": "Product", "name": "… 4кг", "sku": "4476098",
+  // "offers": { "price": 1836, "url": "…", "availability": "http://schema.org/InStock" } }, … ]</script>.
+  // One product is one offer; the pack size is only in the name ("Royal Canin … FIT32 0.4кг"). No brand, no old price.
+  // Checked 2026-11-21: behind Cloudflare, but the .NET client gets the pages (200, no challenge); robots.txt disallows
+  // only /checkout/, /admin/, search (?q=) and query strings on the home page, so the filter path and /p/N/ are allowed.
+  "id": "rost",
+  "name": "РОСТ",
+  "website": "https://rostmarket.com.ua/",
+  "requestDelayMs": 1000,
+
+  "catalogs": [
+    {
+      "category": "cat-food",
+      "name": "Сухий корм для котів",
+      // "Корм для котів" filtered by type of product; the order of filter values is the one the site's own links use.
+      "url": "https://rostmarket.com.ua/korm/filter/type-of-product:sukhyi-korm-dlia-kotiv/"
+    }
+  ],
+
+  // Page 2 is …/sukhyi-korm/p/2/. The total is only in the HTML ("Сторінка 1 з 6"), so the crawl stops on a page
+  // without new products (Magento repeats the last page) or on 404.
+  "pagination": {
+    "pageUrl": "{catalogUrl}p/{page}/"
+  },
+
+  "extraction": {
+    "source": "jsonLd",
+    "products": "[?@type=Product]",
+    // "Корм сухий д/стереліз.котів Optimeal з індичкою 4кг" → name without "4кг", pack size 4 kg.
+    "packSizeFromName": true,
+    "stripPackSizeFromName": true,
+    "product": {
+      "id": "sku",
+      "name": "name",
+      "url": "offers.url"
+    },
+    "variant": {
+      "price": "offers.price",
+      "inStock": "offers.availability",
+      "inStockValues": [ "http://schema.org/InStock", "https://schema.org/InStock", "InStock" ]
+    }
+  }
+}

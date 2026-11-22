@@ -87,9 +87,20 @@ public static class StoreConfigLoader
             }
         }
 
-        if (config.Extraction.Source != ExtractionSources.NextFlight)
+        switch (config.Extraction.Source)
         {
-            errors.Add($"'extraction.source' '{config.Extraction.Source}' is not supported (use '{ExtractionSources.NextFlight}').");
+            case ExtractionSources.JsonScript when string.IsNullOrWhiteSpace(config.Extraction.ScriptId):
+                errors.Add($"'extraction.source' '{ExtractionSources.JsonScript}' needs 'extraction.scriptId', e.g. 'ng-state'.");
+                break;
+            case ExtractionSources.NextFlight or ExtractionSources.JsonLd when config.Extraction.ScriptId is not null:
+                errors.Add($"'extraction.scriptId' is used only with '{ExtractionSources.JsonScript}'.");
+                break;
+            case var source when ExtractionSources.All.Contains(source):
+                break;
+            default:
+                errors.Add($"'extraction.source' '{config.Extraction.Source}' is not supported " +
+                    $"(use {string.Join(", ", ExtractionSources.All.Select(s => $"'{s}'"))}).");
+                break;
         }
 
         if (config.Extraction.Product.Name is null && config.Extraction.Variant.Name is null)

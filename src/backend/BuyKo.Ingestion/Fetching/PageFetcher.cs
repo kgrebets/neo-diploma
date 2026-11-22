@@ -19,6 +19,7 @@ public sealed record FetchedPage(Uri Url, HttpStatusCode StatusCode, string? Htm
 /// <summary>
 /// HTTP GET with the request throttle and a few retries for temporary failures (5xx, 408, 429, network errors).
 /// Every attempt, retries included, waits its turn in <see cref="RequestThrottle"/>.
+/// 401/403 end with <see cref="AccessDeniedException"/>, 404 is returned as a page without HTML.
 /// </summary>
 internal sealed class PageFetcher(HttpClient http, RequestThrottle throttle, TimeProvider time, ILogger<PageFetcher> logger) : IPageFetcher
 {
@@ -59,7 +60,12 @@ internal sealed class PageFetcher(HttpClient http, RequestThrottle throttle, Tim
                     return new FetchedPage(url, response.StatusCode, null);
                 }
 
-                // 403 and other client errors are answers, not glitches: no retry.
+                if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
+                {
+                    throw new AccessDeniedException(url, response.StatusCode, IsBotChallenge(response));
+                }
+
+                // Other client errors are answers too, not glitches: no retry.
                 if (!IsTransient(response.StatusCode) || attempt == MaxAttempts)
                 {
                     response.EnsureSuccessStatusCode();
@@ -74,6 +80,10 @@ internal sealed class PageFetcher(HttpClient http, RequestThrottle throttle, Tim
             await Task.Delay(retryDelay, time, ct);
         }
     }
+
+    private static bool IsBotChallenge(HttpResponseMessage response) =>
+        response.Headers.TryGetValues("cf-mitigated", out var values)
+        && values.Any(v => v.Equals("challenge", StringComparison.OrdinalIgnoreCase));
 
     private static bool IsTransient(HttpStatusCode status) =>
         (int)status >= 500 || status is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests;

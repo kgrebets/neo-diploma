@@ -50,7 +50,16 @@ public sealed class CatalogCrawler(IPageFetcher fetcher, ILogger<CatalogCrawler>
             var extracted = CatalogPageExtractor.Extract(fetched.Html, url, store);
             if (extracted.ProductCount == 0)
             {
-                logger.LogWarning("{Url}: no products found. The page layout may have changed.", url);
+                // Without a known last page, an empty page after the first one is simply past the end (РОСТ, /p/7/).
+                if (page == 1)
+                {
+                    logger.LogWarning("{Url}: no products found. The page layout may have changed.", url);
+                }
+                else
+                {
+                    logger.LogInformation("{Url}: no products, the catalog ends here.", url);
+                }
+
                 yield break;
             }
 

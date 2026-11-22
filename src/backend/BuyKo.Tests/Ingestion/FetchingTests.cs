@@ -59,8 +59,24 @@ public sealed class FetchingTests
     {
         var (fetcher, time, handler) = Create(HttpStatusCode.Forbidden, HttpStatusCode.OK);
 
-        await Assert.ThrowsAsync<HttpRequestException>(() =>
+        var error = await Assert.ThrowsAsync<AccessDeniedException>(() =>
             WithFakeTime(time, fetcher.GetAsync(Url, TimeSpan.FromSeconds(1), CancellationToken.None)));
+        Assert.Equal(1, handler.Calls);
+        Assert.Equal((HttpStatusCode.Forbidden, false, Url), (error.StatusCode, error.IsBotChallenge, error.Url));
+    }
+
+    [Fact]
+    public async Task Fetcher_RecognizesCloudflareBotChallenge()
+    {
+        // Seen on silpo.ua and e-zoo.ua: 403 with "cf-mitigated: challenge" and a "Just a moment..." page.
+        var time = new FakeTimeProvider();
+        var handler = new ScriptedHandler([HttpStatusCode.Forbidden], headers: ("cf-mitigated", "challenge"));
+        var fetcher = new PageFetcher(new HttpClient(handler), new RequestThrottle(time), time, NullLogger<PageFetcher>.Instance);
+
+        var error = await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            WithFakeTime(time, fetcher.GetAsync(Url, TimeSpan.FromSeconds(1), CancellationToken.None)));
+
+        Assert.True(error.IsBotChallenge);
         Assert.Equal(1, handler.Calls);
     }
 
@@ -105,14 +121,20 @@ public sealed class FetchingTests
         return await task;
     }
 
-    private sealed class ScriptedHandler(HttpStatusCode[] answers) : HttpMessageHandler
+    private sealed class ScriptedHandler(HttpStatusCode[] answers, params (string Name, string Value)[] headers) : HttpMessageHandler
     {
         public int Calls { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var status = answers[Math.Min(Calls++, answers.Length - 1)];
-            return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(status == HttpStatusCode.OK ? "<html>ok</html>" : "") });
+            var response = new HttpResponseMessage(status) { Content = new StringContent(status == HttpStatusCode.OK ? "<html>ok</html>" : "") };
+            foreach (var (name, value) in headers)
+            {
+                response.Headers.TryAddWithoutValidation(name, value);
+            }
+
+            return Task.FromResult(response);
         }
     }
 }

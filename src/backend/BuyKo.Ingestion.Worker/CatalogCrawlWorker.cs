@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using BuyKo.Ingestion.Configuration;
 using BuyKo.Ingestion.Crawling;
+using BuyKo.Ingestion.Fetching;
 using BuyKo.Ingestion.Output;
 using Microsoft.Extensions.Options;
 
@@ -8,7 +9,7 @@ namespace BuyKo.Ingestion.Worker;
 
 /// <summary>
 /// One run: loads the store configs, crawls every catalog and prints each offer to the console, then exits.
-/// Exit code 0 on success, 1 on an error, 2 when there is nothing to crawl.
+/// Exit code 0 on success, 1 on an error or when a store refused access, 2 when there is nothing to crawl.
 /// </summary>
 internal sealed class CatalogCrawlWorker(
     CatalogCrawler crawler,
@@ -21,19 +22,37 @@ internal sealed class CatalogCrawlWorker(
         try
         {
             var settings = options.Value;
-            var stores = LoadStores(settings);
+            var (stores, skipped) = StoreSelection.Select(StoreConfigLoader.LoadDirectory(StoresDirectory(settings)), settings.Store);
+            foreach (var store in skipped)
+            {
+                Console.WriteLine($"{store.Name}: вимкнено в stores/{store.Id}.json (\"enabled\": false), пропускаю. Явний запуск: --store {store.Id}");
+            }
+
             if (stores.Count == 0)
             {
-                logger.LogError("No store config matches '{Store}' in {Path}.", settings.Store, StoresDirectory(settings));
+                logger.LogError("No enabled store config matches '{Store}' in {Path}.", settings.Store, StoresDirectory(settings));
                 Environment.ExitCode = 2;
                 return;
             }
 
             foreach (var store in stores)
             {
-                foreach (var catalog in store.Catalogs)
+                try
                 {
-                    await CrawlCatalogAsync(store, catalog, settings.MaxPages, stoppingToken);
+                    foreach (var catalog in store.Catalogs)
+                    {
+                        await CrawlCatalogAsync(store, catalog, settings.MaxPages, stoppingToken);
+                    }
+                }
+                catch (AccessDeniedException ex)
+                {
+                    // One store saying "no" does not stop the others.
+                    Environment.ExitCode = 1;
+                    Console.WriteLine();
+                    Console.WriteLine(ex.IsBotChallenge
+                        ? $"{store.Name}: сайт не пускає бота (перевірка Cloudflare, {(int?)ex.StatusCode}). Магазин пропущено."
+                        : $"{store.Name}: доступ заборонено ({(int?)ex.StatusCode}). Магазин пропущено.");
+                    Console.WriteLine("Захист не обходимо: потрібен дозвіл магазину для BuyKoBot або інше джерело даних (фід, API).");
                 }
             }
         }
@@ -80,11 +99,6 @@ internal sealed class CatalogCrawlWorker(
         Console.WriteLine();
         Console.WriteLine($"Разом: сторінок {pageCount}, товарів {products}, пропозицій {offers} (у наявності {inStock}) за {stopwatch.Elapsed:mm\\:ss}.");
     }
-
-    private static List<StoreConfig> LoadStores(IngestionOptions settings) =>
-        StoreConfigLoader.LoadDirectory(StoresDirectory(settings))
-            .Where(s => string.IsNullOrWhiteSpace(settings.Store) || s.Id.Equals(settings.Store, StringComparison.OrdinalIgnoreCase))
-            .ToList();
 
     private static string StoresDirectory(IngestionOptions settings) =>
         Path.GetFullPath(settings.StoresPath, AppContext.BaseDirectory);

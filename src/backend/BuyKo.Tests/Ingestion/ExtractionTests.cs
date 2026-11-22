@@ -25,6 +25,49 @@ public sealed class ExtractionTests
         Assert.Empty(NextFlightDecoder.Decode("<html><body><h1>Каталог</h1></body></html>"));
     }
 
+    [Fact]
+    public void JsonScriptDecoder_ReadsTheScriptWithTheGivenId()
+    {
+        const string html = """
+            <html><head><script type="application/ld+json">{"@type":"BreadcrumbList"}</script></head>
+            <body><script id="xRequestId" type="application/json">"a1"</script>
+            <script type="application/json" id="serverApp-state">
+              {"CATALOG_PRODUCTS_SSR":{"total":2,"items":[{"title":"Корм <сухий>"}]}}
+            </script></body></html>
+            """;
+
+        var root = Assert.Single(JsonScriptDecoder.Decode(html, "serverApp-state"));
+
+        Assert.Equal("Корм <сухий>", JsonSelector.Text(root, "CATALOG_PRODUCTS_SSR.items[0].title"));
+    }
+
+    [Fact]
+    public void JsonScriptDecoder_ReadsEveryLinkedDataBlockAndSkipsBrokenOnes()
+    {
+        const string html = """
+            <script type="application/ld+json">{"@type":"WebSite","name":"Rost"}</script>
+            <script type="application/ld+json">{"@type": broken</script>
+            <script type="text/javascript">var x = {"@type":"Product"};</script>
+            <script type="application/ld+json">
+              [{"@type":"Product","name":"Корм 4кг"},{"@type":"Product","name":"Корм 2кг"}]
+            </script>
+            """;
+
+        var roots = JsonScriptDecoder.DecodeLinkedData(html);
+
+        Assert.Equal(2, roots.Count);
+        Assert.Equal(new[] { "Корм 4кг", "Корм 2кг" },
+            roots.SelectMany(r => JsonSelector.Select(r, "[?@type=Product]")).Select(p => JsonSelector.Text(p, "name")));
+    }
+
+    [Theory]
+    [InlineData("<html><body><script id=\"other\" type=\"application/json\">{}</script></body></html>")]
+    [InlineData("<html><body><script id=\"ng-state\" type=\"application/json\">{&q;broken</script></body></html>")]
+    public void JsonScriptDecoder_MissingOrBrokenScript_GivesNothing(string html)
+    {
+        Assert.Empty(JsonScriptDecoder.Decode(html, "ng-state"));
+    }
+
     [Theory]
     [InlineData("..catalog.goods[*].title", "A,B")]
     [InlineData("$..catalog.goods[1].title", "B")]
