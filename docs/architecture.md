@@ -151,7 +151,7 @@ OfferMatchingRunner → OfferMatcher: нові offers → наявні products 
     У `BuyKo.slnx` воркер теж є (для збірки й тестів), але стартовим там лишається API.
   - VS Code: F5 → «Worker (appsettings.json)».
   - Термінал: `dotnet run --project src/backend/BuyKo.Ingestion.Worker`.
-  - GitHub Actions (`.github/workflows/ingest.yml`): за розкладом щодня о 17:00 UTC — усі магазини, увесь каталог;
+  - GitHub Actions (`.github/workflows/ingest.yml`): за розкладом щодня о 17:27 UTC (19:27 за Києвом взимку; не на початку години, бо тоді GitHub затримує або пропускає запуски) — усі магазини, увесь каталог;
     вручну — «Run workflow» з полями `store`, `max_pages`, `dry_run`, `match_only`; «Cancel workflow» зупиняє прогін
     (у `sync_runs` він стає `failed`). Один запуск за раз (`concurrency`), не довше 90 хв, рядок підключення — секрет
     `BUYKO_CONNECTION_STRING`. Лог видно в реальному часі, підсумок — у Summary запуску. Машини GitHub мають IP

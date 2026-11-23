@@ -24,9 +24,9 @@ on:
         type: boolean
         default: false
   schedule:
-    # GitHub schedules are in UTC: 17:00 UTC is 19:00 in Kyiv in winter (EET) and 20:00 in summer (EEST).
-    # A scheduled run may start a few minutes late.
-    - cron: '0 17 * * *'
+    # GitHub schedules are in UTC: 17:27 UTC is 19:27 in Kyiv in winter (EET) and 20:27 in summer (EEST).
+    # Not on the hour: GitHub delays or drops scheduled runs at :00, when its queue is busiest.
+    - cron: '27 17 * * *'
 
 # One run at a time: a manual run and the nightly one must not write to the database together.
 concurrency:
