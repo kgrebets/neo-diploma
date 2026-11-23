@@ -13,8 +13,8 @@ namespace BuyKo.Ingestion.Worker;
 /// <summary>
 /// One run, then exit: for every store crawls its catalogs, writes the offers to the database (<see cref="StoreImporter"/>)
 /// and prints them; then matches the new offers to products (<see cref="OfferMatchingRunner"/>).
-/// With <c>Ingestion:DryRun</c> it only crawls and prints. Exit code 0 on success, 1 on an error or when a store
-/// refused access, 2 when there is nothing to crawl.
+/// With <c>Ingestion:DryRun</c> it only crawls and prints. Exit code 0 on success, also when a store refused access
+/// (a warning: that is the store's answer); 1 on an error (the worker or an import failed); 2 when there is nothing to crawl.
 /// </summary>
 internal sealed class CatalogCrawlWorker(
     CatalogCrawler crawler,
@@ -84,13 +84,15 @@ internal sealed class CatalogCrawlWorker(
                 }
                 catch (AccessDeniedException ex)
                 {
-                    // One store saying "no" does not stop the others.
-                    Environment.ExitCode = 1;
-                    Console.WriteLine();
-                    Console.WriteLine(ex.IsBotChallenge
+                    // The store's answer, not our failure: a warning, the exit code stays 0 and the other stores go on.
+                    // The run is marked "blocked" in sync_runs, last_sync_at stays, so the store's offers stay on the site.
+                    var message = ex.IsBotChallenge
                         ? $"{store.Name}: сайт не пускає бота (перевірка Cloudflare, {(int?)ex.StatusCode}). Магазин пропущено."
-                        : $"{store.Name}: доступ заборонено ({(int?)ex.StatusCode}). Магазин пропущено.");
+                        : $"{store.Name}: доступ заборонено ({(int?)ex.StatusCode}). Магазин пропущено.";
+                    Console.WriteLine();
+                    Console.WriteLine(message);
                     Console.WriteLine("Захист не обходимо: потрібен дозвіл магазину для BuyKoBot або інше джерело даних (фід, API).");
+                    Warn(message);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -117,6 +119,22 @@ internal sealed class CatalogCrawlWorker(
         finally
         {
             lifetime.StopApplication();
+        }
+    }
+
+    /// <summary>
+    /// A warning for whoever watches the run: on GitHub Actions a yellow annotation on the run page
+    /// (<c>::warning::</c>), elsewhere a log warning.
+    /// </summary>
+    private void Warn(string message)
+    {
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
+        {
+            Console.WriteLine($"::warning title=Магазин пропущено::{message}");
+        }
+        else
+        {
+            logger.LogWarning("{Message}", message);
         }
     }
 

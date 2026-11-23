@@ -81,7 +81,7 @@ OfferMatchingRunner → OfferMatcher: нові offers → наявні products 
   імпорт у БД (`Importing/StoreImporter`) і зіставлення (`Matching/`). До БД — через `IOfferImportDbService`
   і `IMatchingDbService` з `BuyKo.Data`.
 - `BuyKo.Ingestion.Worker` — консольний процес (Generic Host): один прогін по всіх магазинах, зіставлення, вихід.
-  Код виходу: 0 — успіх, 1 — помилка або магазин відмовив у доступі, 2 — немає конфігу для `--store`.
+  Код виходу: 0 — успіх, зокрема коли магазин відмовив у доступі (це попередження: на GitHub Actions — жовта анотація `::warning::`, прогін магазину `blocked`); 1 — помилка воркера чи імпорту; 2 — немає конфігу для `--store`.
 - Імпорт одного магазину (`StoreImporter`): рядок у `stores` (за `code` = id конфігу), рядок у `sync_runs`, кожна
   сторінка одразу пишеться в `offers` (upsert за магазином і `external_id` = id варіанта або товару). Усі пропозиції
   прогону отримують `last_seen_at` = початок прогону. Пропозиції без ціни не зберігаються.
