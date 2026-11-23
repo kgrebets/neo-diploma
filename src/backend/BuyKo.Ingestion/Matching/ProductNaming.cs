@@ -82,7 +82,18 @@ internal static partial class ProductNaming
             }
         }
 
-        return string.IsNullOrWhiteSpace(flavor) ? name : $"{name}, {Tidy(flavor)}";
+        return string.IsNullOrWhiteSpace(flavor) || SaysAlready(name, flavor) ? name : $"{name}, {Tidy(flavor)}";
+    }
+
+    /// <summary>
+    /// The name already says the flavor: "Pro Plan Renal Plus Sterilised Adult Turkey" and "індичка",
+    /// "Savory Gourmand Turkey and Duck" and "індичка/качка".
+    /// </summary>
+    private static bool SaysAlready(string name, string flavor)
+    {
+        var flavorWords = MatchText.Distinctive(flavor, brandName: null);
+        var nameWords = MatchText.Tokens(name).Select(MatchText.Canonical).ToHashSet(StringComparer.Ordinal);
+        return flavorWords.Count > 0 && flavorWords.IsSubsetOf(nameWords);
     }
 
     /// <summary>

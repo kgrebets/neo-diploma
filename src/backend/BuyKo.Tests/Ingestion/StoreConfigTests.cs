@@ -28,7 +28,7 @@ public sealed class StoreConfigTests
         // Copied from BuyKo.Ingestion.Worker/stores by BuyKo.Tests.csproj.
         var stores = StoreConfigLoader.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "stores"));
 
-        Assert.Equal(new[] { "masterzoo", "pethouse", "rost" }, stores.Select(s => s.Id));
+        Assert.Equal(new[] { "masterzoo", "pethouse", "rost", "zoolandia" }, stores.Select(s => s.Id));
         Assert.All(stores, s => Assert.True(s.Enabled));
         Assert.All(stores, s => Assert.True(s.GetRequestDelay() >= IngestionLimits.MinRequestDelay));
         Assert.All(stores, s => Assert.Equal("cat-food", Assert.Single(s.Catalogs).Category));
@@ -74,6 +74,44 @@ public sealed class StoreConfigTests
         var store = StoreConfigLoader.Parse(json, "test.json");
 
         Assert.Equal((ExtractionSources.JsonScript, "serverApp-state"), (store.Extraction.Source, store.Extraction.ScriptId));
+    }
+
+    private const string HtmlExtraction = """
+        "extraction": {
+            "source": "html",
+            "products": ".card",
+            "product": { "name": "a.title", "url": "a.title@href" },
+            "variants": "button.pack",
+            "variant": { "price": "@data-price", "inStock": "@data-stock" },
+            "nameRewrites": [ { "pattern": "\\s*\\([^()]*\\)" }, { "pattern": "^(\\S+)", "replacement": "$1" } ],
+          },
+        """;
+
+    private static string WithHtmlExtraction() =>
+        Valid[..Valid.IndexOf("\"extraction\"", StringComparison.Ordinal)] + HtmlExtraction + "}";
+
+    [Fact]
+    public void HtmlSourceLoadsWithCssSelectorsAndNameRewrites()
+    {
+        var store = StoreConfigLoader.Parse(WithHtmlExtraction(), "test.json");
+
+        Assert.Equal((ExtractionSources.Html, ".card", "@data-price"), (store.Extraction.Source, store.Extraction.Products, store.Extraction.Variant.Price));
+        Assert.Equal(new[] { "", "$1" }, store.Extraction.NameRewrites!.Select(r => r.Replacement));
+    }
+
+    [Theory]
+    [InlineData("\".card\"", "\".card[\"", "'extraction.products' is not a valid CSS selector")]
+    [InlineData("\"button.pack\"", "\"button.pack@data-id\"", "'extraction.variants' is not a valid CSS selector")]
+    [InlineData("\"a.title@href\"", "\"a.title[@href\"", "'extraction.product.url' is not a valid CSS field")]
+    [InlineData("\"^(\\\\S+)\"", "\"^(\\\\S+\"", "'extraction.nameRewrites[1].pattern' is not a valid regular expression")]
+    [InlineData("\"source\": \"html\",", "\"source\": \"html\", \"scriptId\": \"x\",", "only with 'jsonScript'")]
+    public void BrokenHtmlConfigFailsWithAClearMessage(string find, string replace, string expectedInMessage)
+    {
+        var json = WithHtmlExtraction().Replace(find, replace, StringComparison.Ordinal);
+
+        var error = Assert.Throws<InvalidDataException>(() => StoreConfigLoader.Parse(json, "broken.json"));
+
+        Assert.Contains(expectedInMessage, error.Message);
     }
 
     [Fact]

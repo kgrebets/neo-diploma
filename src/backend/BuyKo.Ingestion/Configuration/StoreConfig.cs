@@ -2,7 +2,8 @@ namespace BuyKo.Ingestion.Configuration;
 
 /// <summary>
 /// How to crawl one store: which catalog pages to visit, how to page through them and where the data sits.
-/// Loaded from <c>stores/&lt;id&gt;.json</c> of the worker. Paths are <see cref="Extraction.JsonSelector"/> expressions.
+/// Loaded from <c>stores/&lt;id&gt;.json</c> of the worker. Paths are <see cref="Extraction.JsonSelector"/> expressions,
+/// or CSS selectors (<see cref="Extraction.HtmlSelector"/>) when the source is <see cref="ExtractionSources.Html"/>.
 /// </summary>
 public sealed record StoreConfig
 {
@@ -65,15 +66,15 @@ public sealed record PaginationConfig
 public sealed record ExtractionConfig
 {
     /// <summary>
-    /// Where the JSON comes from: <see cref="ExtractionSources.NextFlight"/>, <see cref="ExtractionSources.JsonScript"/>
-    /// or <see cref="ExtractionSources.JsonLd"/>.
+    /// Where the data comes from: JSON (<see cref="ExtractionSources.NextFlight"/>, <see cref="ExtractionSources.JsonScript"/>,
+    /// <see cref="ExtractionSources.JsonLd"/>) or the markup of product cards (<see cref="ExtractionSources.Html"/>).
     /// </summary>
     public required string Source { get; init; }
 
     /// <summary>Id of the script element with the JSON, for <see cref="ExtractionSources.JsonScript"/>, e.g. "serverApp-state".</summary>
     public string? ScriptId { get; init; }
 
-    /// <summary>Path to the products of the page, e.g. <c>..catalog.goods[*]</c>.</summary>
+    /// <summary>Path to the products of the page, e.g. <c>..catalog.goods[*]</c> or, for HTML, <c>.product-grid__item</c>.</summary>
     public required string Products { get; init; }
 
     public required ProductFieldsConfig Product { get; init; }
@@ -98,6 +99,22 @@ public sealed record ExtractionConfig
 
     /// <summary>When the pack size field is missing or not recognized, take the pack label from the name ("… Urinary 2 кг - курка").</summary>
     public bool PackSizeFromName { get; init; }
+
+    /// <summary>
+    /// Regular expressions applied to every name in order, before the pack size is looked for, for what one store adds
+    /// to its names and the others do not: "Royal Canin (Роял Канін) Sterilised 7+ - Сухий корм для …" →
+    /// "Royal Canin Sterilised 7+". Category words that every store writes are <see cref="Matching.ProductNaming"/>'s business.
+    /// </summary>
+    public IReadOnlyList<NameRewriteConfig>? NameRewrites { get; init; }
+}
+
+/// <summary>One step of <see cref="ExtractionConfig.NameRewrites"/>: .NET regex syntax, <c>$1</c> in the replacement.</summary>
+public sealed record NameRewriteConfig
+{
+    public required string Pattern { get; init; }
+
+    /// <summary>What a match becomes; without it the match is removed.</summary>
+    public string Replacement { get; init; } = "";
 }
 
 /// <summary>Paths relative to a product.</summary>
@@ -161,7 +178,13 @@ public static class ExtractionSources
     /// </summary>
     public const string JsonLd = "jsonLd";
 
-    public static readonly IReadOnlyList<string> All = [NextFlight, JsonScript, JsonLd];
+    /// <summary>
+    /// The markup itself, when a page embeds no JSON with prices: paths are CSS selectors
+    /// (<c>.product-grid__item</c>, <c>a.title@href</c>, <c>@data-price-raw</c>; see <see cref="Extraction.HtmlSelector"/>).
+    /// </summary>
+    public const string Html = "html";
+
+    public static readonly IReadOnlyList<string> All = [NextFlight, JsonScript, JsonLd, Html];
 }
 
 public static class IngestionLimits

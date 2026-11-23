@@ -96,6 +96,25 @@ public sealed class StoreImporterTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task PageTheDatabaseRejects_FailsTheRun_InsteadOfLeavingItRunning()
+    {
+        // A misread price over numeric(10,2): the failed save must not take the run's own status down with it.
+        var db = database.Seed();
+        var fetcher = new FakePageFetcher(new()
+        {
+            [Page1] = Page(1, 1, Product(1, "Royal Canin Indoor 27", Variant(11, "2 кг", "33490075315294"))),
+        });
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => Importer(fetcher, db).ImportAsync(Store(), 0, null, CancellationToken.None));
+
+        await using var check = database.NewContext();
+        var run = await check.SyncRuns.SingleAsync();
+        Assert.Equal(SyncRunStatus.Failed, run.Status);
+        Assert.NotNull(run.FinishedAt);
+        Assert.Empty(await check.Offers.ToListAsync());
+    }
+
+    [Fact]
     public async Task MatchedOffer_WithAnotherPackSize_GoesBackToMatching()
     {
         var db = database.Seed(TestData.Product(1, offers: [TestData.Offer(storeId: 1, price: 100)]));

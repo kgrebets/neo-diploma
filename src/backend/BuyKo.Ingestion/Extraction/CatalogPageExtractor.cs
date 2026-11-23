@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json.Nodes;
 using BuyKo.Ingestion.Configuration;
 using BuyKo.Ingestion.Parsing;
 
@@ -7,21 +6,27 @@ namespace BuyKo.Ingestion.Extraction;
 
 /// <summary>
 /// Turns a catalog page into offers using the store's <see cref="ExtractionConfig"/>:
-/// finds the JSON the page embeds, selects products, then their pack-size variants.
+/// finds the data (the JSON the page embeds, or the product cards of the markup), selects products, then their pack-size variants.
 /// </summary>
 internal static class CatalogPageExtractor
 {
     public static ExtractedPage Extract(string html, Uri pageUrl, StoreConfig store)
     {
         var x = store.Extraction;
-        var roots = x.Source switch
+        return x.Source switch
         {
-            ExtractionSources.NextFlight => NextFlightDecoder.Decode(html),
-            ExtractionSources.JsonScript when x.ScriptId is not null => JsonScriptDecoder.Decode(html, x.ScriptId),
-            ExtractionSources.JsonLd => JsonScriptDecoder.DecodeLinkedData(html),
+            ExtractionSources.Html => Extract(HtmlPageReader.Parse(html), pageUrl, store),
+            ExtractionSources.NextFlight => Extract(new JsonPageReader(NextFlightDecoder.Decode(html)), pageUrl, store),
+            ExtractionSources.JsonScript when x.ScriptId is not null =>
+                Extract(new JsonPageReader(JsonScriptDecoder.Decode(html, x.ScriptId)), pageUrl, store),
+            ExtractionSources.JsonLd => Extract(new JsonPageReader(JsonScriptDecoder.DecodeLinkedData(html)), pageUrl, store),
             _ => throw new NotSupportedException($"Extraction source '{x.Source}' is not supported."),
         };
+    }
 
+    private static ExtractedPage Extract<TNode>(IPageReader<TNode> page, Uri pageUrl, StoreConfig store)
+    {
+        var x = store.Extraction;
         var offers = new List<ScrapedOffer>();
         var productIds = new List<string>();
         var seenIds = new HashSet<string>(StringComparer.Ordinal);
@@ -29,23 +34,23 @@ internal static class CatalogPageExtractor
 
         var linkBase = x.LinkBase ?? pageUrl;
 
-        foreach (var product in roots.SelectMany(root => JsonSelector.Select(root, x.Products)).OfType<JsonObject>())
+        foreach (var product in page.SelectAll(x.Products))
         {
-            var productId = JsonSelector.Text(product, x.Product.Id);
+            var productId = Clean(page.Text(product, x.Product.Id));
             if (productId is not null && !seenIds.Add(productId))
             {
                 continue;
             }
 
-            var productName = Clean(JsonSelector.Text(product, x.Product.Name));
+            var productName = NameOf(page.Text(product, x.Product.Name), x);
             var productOffer = new ScrapedOffer(
                 StoreId: store.Id,
                 StoreName: store.Name,
                 ProductId: productId,
                 VariantId: null,
                 Name: productName ?? "",
-                Brand: Clean(JsonSelector.Text(product, x.Product.Brand)),
-                Url: Absolute(linkBase, JsonSelector.Text(product, x.Product.Url)),
+                Brand: Clean(page.Text(product, x.Product.Brand)),
+                Url: Absolute(linkBase, page.Text(product, x.Product.Url)),
                 PackSizeText: null,
                 PackSize: null,
                 Price: null,
@@ -53,7 +58,7 @@ internal static class CatalogPageExtractor
                 InStock: false);
 
             var productOffers = new List<ScrapedOffer>();
-            var variants = x.Variants is null ? [product] : JsonSelector.Select(product, x.Variants).OfType<JsonObject>().ToList();
+            var variants = x.Variants is null ? [product] : page.Select(product, x.Variants).ToList();
 
             if (variants.Count == 0 && productName is not null)
             {
@@ -63,8 +68,8 @@ internal static class CatalogPageExtractor
 
             foreach (var variant in variants)
             {
-                var packText = Clean(JsonSelector.Text(variant, x.Variant.PackSize));
-                var name = Clean(JsonSelector.Text(variant, x.Variant.Name)) ?? productName;
+                var packText = Clean(page.Text(variant, x.Variant.PackSize));
+                var name = NameOf(page.Text(variant, x.Variant.Name), x) ?? productName;
                 if (name is null)
                 {
                     continue;
@@ -85,19 +90,19 @@ internal static class CatalogPageExtractor
                     name = Clean(name.Remove(labelIndex, labelLength))?.Trim(' ', '-', ',') is { Length: > 0 } stripped ? stripped : name;
                 }
 
-                var price = PriceParser.Parse(JsonSelector.Text(variant, x.Variant.Price));
-                var oldPrice = PriceParser.Parse(JsonSelector.Text(variant, x.Variant.OldPrice));
+                var price = PriceParser.Parse(page.Text(variant, x.Variant.Price));
+                var oldPrice = PriceParser.Parse(page.Text(variant, x.Variant.OldPrice));
 
                 productOffers.Add(productOffer with
                 {
-                    VariantId = JsonSelector.Text(variant, x.Variant.Id),
+                    VariantId = Clean(page.Text(variant, x.Variant.Id)),
                     Name = name,
-                    Url = Absolute(linkBase, JsonSelector.Text(variant, x.Variant.Url)) ?? productOffer.Url,
+                    Url = Absolute(linkBase, page.Text(variant, x.Variant.Url)) ?? productOffer.Url,
                     PackSizeText = packText,
                     PackSize = packSize,
                     Price = price,
                     OldPrice = oldPrice > price ? oldPrice : null,
-                    InStock = IsInStock(variant, x.Variant),
+                    InStock = IsInStock(page, variant, x.Variant),
                 });
             }
 
@@ -106,6 +111,8 @@ internal static class CatalogPageExtractor
             {
                 continue;
             }
+
+            LeavePromoTwinsWithoutPackSize(productOffers);
 
             productCount++;
             if (productId is not null)
@@ -116,20 +123,47 @@ internal static class CatalogPageExtractor
             offers.AddRange(productOffers);
         }
 
-        return new ExtractedPage(offers, productIds, productCount, LastPage(roots, store.Pagination));
+        return new ExtractedPage(offers, productIds, productCount, LastPage(page, store.Pagination));
     }
 
-    private static bool IsInStock(JsonNode variant, VariantFieldsConfig fields)
+    /// <summary>
+    /// A promo pack ("1.2 кг + 300 гр", "8+2 кг") that adds up to an amount the product is also sold in as a regular pack
+    /// ("1.5 кг", "10 кг") is left without a pack size: a product takes one offer per store
+    /// (<see cref="Matching.OfferMatcher"/>), and the regular pack is the one to compare. The promo offer is still stored
+    /// and waits for matching, so it never turns into a second product with the same name and amount.
+    /// </summary>
+    private static void LeavePromoTwinsWithoutPackSize(List<ScrapedOffer> offers)
+    {
+        for (var i = 0; i < offers.Count; i++)
+        {
+            if (offers[i] is { PackSize: { } pack } promo && IsPromo(promo.PackSizeText)
+                && offers.Any(o => o.PackSize is { } regular && !IsPromo(o.PackSizeText) && Matching.OfferMatcher.SameAmount(regular, pack)))
+            {
+                offers[i] = promo with { PackSize = null };
+            }
+        }
+
+        static bool IsPromo(string? label) => label?.Contains('+', StringComparison.Ordinal) == true;
+    }
+
+    /// <summary>The name with the store's <see cref="ExtractionConfig.NameRewrites"/> applied, one space between words.</summary>
+    private static string? NameOf(string? text, ExtractionConfig x)
+    {
+        var name = Clean(text);
+        return name is not null && x.NameRewrites is { Count: > 0 } rewrites ? Clean(NameRewriter.Apply(name, rewrites)) : name;
+    }
+
+    private static bool IsInStock<TNode>(IPageReader<TNode> page, TNode variant, VariantFieldsConfig fields)
     {
         if (fields.InStock is not null)
         {
-            var value = JsonSelector.Text(variant, fields.InStock);
+            var value = page.Text(variant, fields.InStock)?.Trim();
             return fields.InStockValues is { } values
                 ? value is not null && values.Contains(value, StringComparer.OrdinalIgnoreCase)
                 : IsTruthy(value);
         }
 
-        return fields.OutOfStock is null || !IsTruthy(JsonSelector.Text(variant, fields.OutOfStock));
+        return fields.OutOfStock is null || !IsTruthy(page.Text(variant, fields.OutOfStock)?.Trim());
     }
 
     /// <summary>"1", "true", "yes", any non-zero number.</summary>
@@ -139,26 +173,25 @@ internal static class CatalogPageExtractor
             || value.Equals("yes", StringComparison.OrdinalIgnoreCase)
             || (decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number) && number != 0));
 
-    private static int? LastPage(IReadOnlyList<JsonNode> roots, PaginationConfig? pagination)
+    private static int? LastPage<TNode>(IPageReader<TNode> page, PaginationConfig? pagination)
     {
         if (pagination?.TotalItems is null || pagination.PageSize is null)
         {
             return null;
         }
 
-        var total = FirstNumber(roots, pagination.TotalItems);
-        var pageSize = FirstNumber(roots, pagination.PageSize);
+        var total = FirstNumber(page, pagination.TotalItems);
+        var pageSize = FirstNumber(page, pagination.PageSize);
         return total is > 0 && pageSize is > 0 ? (int)Math.Ceiling(total.Value / (double)pageSize.Value) : null;
     }
 
-    private static int? FirstNumber(IReadOnlyList<JsonNode> roots, string path) =>
-        roots
-            .Select(root => JsonSelector.Text(root, path))
-            .Select(text => int.TryParse(text?.Trim('"'), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : (int?)null)
+    private static int? FirstNumber<TNode>(IPageReader<TNode> page, string path) =>
+        page.PageTexts(path)
+            .Select(text => int.TryParse(text.Trim().Trim('"'), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : (int?)null)
             .FirstOrDefault(n => n is not null);
 
     private static Uri? Absolute(Uri pageUrl, string? url) =>
-        string.IsNullOrWhiteSpace(url) ? null : Uri.TryCreate(pageUrl, url, out var absolute) ? absolute : null;
+        string.IsNullOrWhiteSpace(url) ? null : Uri.TryCreate(pageUrl, url.Trim(), out var absolute) ? absolute : null;
 
     private static string? Clean(string? text)
     {

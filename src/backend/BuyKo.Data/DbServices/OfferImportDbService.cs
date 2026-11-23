@@ -101,6 +101,10 @@ internal sealed class OfferImportDbService(BuyKoDbContext db) : IOfferImportDbSe
     public async Task FinishRunAsync(
         SyncRunEntity run, SyncRunStatus status, DateTimeOffset finishedAt, string? error = null, CancellationToken ct = default)
     {
+        // A page the database rejected leaves its offers in the change tracker; saving them again would fail again
+        // and leave the run "running". Everything else is already saved, so only the run goes from here.
+        db.ChangeTracker.Clear();
+
         // The caller has filled in the counters; Update saves every column even if the run is not tracked here.
         db.SyncRuns.Update(run);
         run.Status = status;

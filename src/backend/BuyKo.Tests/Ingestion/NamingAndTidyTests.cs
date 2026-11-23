@@ -54,6 +54,11 @@ public sealed class NamingAndTidyTests
     [InlineData("Клуб4Лапи Преміум сухий корм д/котів КУРКА", "Клуб 4 Лапи", "Клуб 4 Лапи Преміум Курка")]
     [InlineData("Pro Plan VD корм сухий д/котів EN з розладом ШКТ", "Pro Plan", "Pro Plan VD EN з розладом ШКТ")]
     [InlineData("Набір сухого і вологого корму для котів Brit Care Sterilized", "Brit", "Набір сухого і вологого корму Brit Care Sterilized")]
+    // Zoolandia, after its name rewrites: a flavor the line already says is not repeated.
+    [InlineData("Brit Care Grain Free Sterilized Sensitive - кролик", "Brit Care", "Brit Care Grain Free Sterilized Sensitive, кролик")]
+    [InlineData("Purina Pro Plan Adult Sterilised Renal Plus Rabbit - кролик", "Purina Pro Plan", "Purina Pro Plan Adult Sterilised Renal Plus Rabbit")]
+    [InlineData("Savory Gourmand Turkey and Duck - індичка/качка", "Savory", "Savory Gourmand Turkey and Duck")]
+    [InlineData("Monge Monoprotein Sterilised Cat Beef - з яловичиною", "Monge", "Monge Monoprotein Sterilised Cat Beef")]
     public void Name_IsBrandLineAudienceAndFlavor_WithoutTheCategory(string title, string brand, string expected)
     {
         Assert.Equal(expected, ProductNaming.Clean(title, brand));

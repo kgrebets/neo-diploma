@@ -9,7 +9,7 @@ on:
       store:
         description: Store to crawl
         type: choice
-        options: [rost, pethouse, masterzoo, all]
+        options: [rost, pethouse, masterzoo, zoolandia, all]
         default: rost
       max_pages:
         description: Pages per catalog (0 — the whole catalog)

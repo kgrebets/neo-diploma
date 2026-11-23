@@ -1,0 +1,66 @@
+{
+  // Zoolandia (zoolandia.com.ua) renders its catalog on the server and embeds no JSON with prices: the JSON-LD
+  // ItemList has only names and links, window.ga4ListItems only the default pack size. Everything is in the product
+  // cards: <div class="product-grid__item"> with the link and title, the brand (form data-ga4-item-brand), the product id
+  // (input name=product_id) and one button per pack size: data-attr, data-price ("1204.88 грн"), data-price-old,
+  // data-stock="true|false" and the label "400 гр", "1.2 кг + 300 гр", "8+2кг" (promo packs are added up).
+  // Not data-price-raw: it is the unrounded discount ("1204.875", "629.7225"), and 3–4 decimals read as thousands.
+  // Checked 2026-11-23: behind Cloudflare, but the .NET client gets the pages (200, no challenge); robots.txt asks for
+  // Crawl-delay: 2 and disallows sorting, filters, page size and search (?sort, ?limit, &filter, ?sq=), not ?page=N.
+  "id": "zoolandia",
+  "name": "Zoolandia",
+  "website": "https://zoolandia.com.ua/",
+  "requestDelayMs": 2000,
+
+  "catalogs": [
+    {
+      "category": "cat-food",
+      "name": "Сухий корм для котів",
+      "url": "https://zoolandia.com.ua/ua/shop/koshkam/suhoy-korm-dlya-koshek"
+    }
+  ],
+
+  // 24 products a page, 28 pages on 2026-11-23. Past the last page the site repeats it (?page=29 = ?page=28),
+  // so the crawl stops on the repeated products.
+  "pagination": {
+    "pageUrl": "{catalogUrl}?page={page}"
+  },
+
+  "extraction": {
+    "source": "html",
+    "products": ".product-grid__item",
+    "product": {
+      "id": "input[name=product_id]@value",
+      "name": "a.product-grid__caption-title",
+      "brand": "form.product-grid__content@data-ga4-item-brand",
+      "url": "a.product-grid__caption-title@href"
+    },
+    "variants": ".product-grid__variant-btn",
+    "variant": {
+      "id": "@data-attr",
+      "packSize": ".product-grid__variant-label",
+      "price": "@data-price",
+      "oldPrice": "@data-price-old",
+      "inStock": "@data-stock"
+    },
+
+    // Titles are "Brand (транслітерація) Line - Description (flavor)":
+    // "Royal Canin (Роял Канін) Sterilised 7+ - Сухий корм для кастрованих котів та кішок старше 7 років" → "Royal Canin Sterilised 7+",
+    // "Brit Care (Брит Кеа) Grain Free Sterilized Sensitive - Беззерновий корм для … (кролик)" → "Brit Care Grain Free Sterilized Sensitive - кролик".
+    // The description would add words no other store has and spoil matching; the flavor stays, the way MasterZoo writes it.
+    "nameRewrites": [
+      // A description after a dash goes: without anything in brackets at the end ("Salmon- Сухий корм …" too),
+      { "pattern": "\\s*[-–—]\\s+[^()]*$" },
+      // with an age in brackets ("… для кошенят (1-12 міс)"),
+      { "pattern": "\\s*[-–—]\\s+[^()]*\\([^()]*\\d[^()]*\\)$" },
+      // and one that ends with a flavor ("… (кролик)") leaves just the flavor.
+      { "pattern": "\\s*[-–—]\\s+[^()]*\\(([^()]+)\\)$", "replacement": " - $1" },
+      // The same without a dash: "Bonacibo Adult Cat Lamb&Rice (Бонасібо) корм для дорослих котів …",
+      { "pattern": "\\s+(?:\\([^()]*\\)\\s+)?(?:[Сс]ухий\\s+)?корм\\s[^()]*$" },
+      // "Orijen (Оріджен) Original Cat корм для котів всіх порід (з курчам)".
+      { "pattern": "\\s+(?:\\([^()]*\\)\\s+)?(?:[Сс]ухий\\s+)?корм\\s[^()]*\\(([^()]+)\\)$", "replacement": " - $1" },
+      // The brand spelled in Cyrillic: "Royal Canin (Роял Канін) Sterilised 7+", "Pro Plan (Про План)Adult …".
+      { "pattern": "^([^()]*?)\\s*\\([^()]*\\)\\s*", "replacement": "$1 " }
+    ]
+  }
+}

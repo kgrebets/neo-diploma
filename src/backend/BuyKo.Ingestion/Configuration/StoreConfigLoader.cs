@@ -92,7 +92,7 @@ public static class StoreConfigLoader
             case ExtractionSources.JsonScript when string.IsNullOrWhiteSpace(config.Extraction.ScriptId):
                 errors.Add($"'extraction.source' '{ExtractionSources.JsonScript}' needs 'extraction.scriptId', e.g. 'ng-state'.");
                 break;
-            case ExtractionSources.NextFlight or ExtractionSources.JsonLd when config.Extraction.ScriptId is not null:
+            case ExtractionSources.NextFlight or ExtractionSources.JsonLd or ExtractionSources.Html when config.Extraction.ScriptId is not null:
                 errors.Add($"'extraction.scriptId' is used only with '{ExtractionSources.JsonScript}'.");
                 break;
             case var source when ExtractionSources.All.Contains(source):
@@ -113,35 +113,55 @@ public static class StoreConfigLoader
             errors.Add("'extraction.variant.inStockValues' needs 'extraction.variant.inStock'.");
         }
 
-        foreach (var (name, path) in Paths(config))
+        var html = config.Extraction.Source == ExtractionSources.Html;
+        foreach (var (name, path, selectsElements) in Paths(config))
         {
-            if (path is not null && !JsonSelector.TryParse(path, out _))
+            if (path is null)
             {
-                errors.Add($"'{name}' is not a valid path: '{path}'.");
+                continue;
+            }
+
+            var valid = !html ? JsonSelector.TryParse(path, out _)
+                : selectsElements ? HtmlSelector.IsSelector(path)
+                : HtmlSelector.IsField(path);
+            if (!valid)
+            {
+                errors.Add(html
+                    ? $"'{name}' is not a valid CSS {(selectsElements ? "selector" : "field (selector, selector@attribute or @attribute)")}: '{path}'."
+                    : $"'{name}' is not a valid path: '{path}'.");
+            }
+        }
+
+        foreach (var (rewrite, i) in (config.Extraction.NameRewrites ?? []).Select((r, i) => (r, i)))
+        {
+            if (NameRewriter.Error(rewrite.Pattern) is { } error)
+            {
+                errors.Add($"'extraction.nameRewrites[{i}].pattern' is not a valid regular expression: {error}");
             }
         }
 
         return errors;
     }
 
-    private static IEnumerable<(string Name, string? Path)> Paths(StoreConfig config)
+    /// <param name="SelectsElements">Products and variants: for HTML a plain selector, not a field with an attribute.</param>
+    private static IEnumerable<(string Name, string? Path, bool SelectsElements)> Paths(StoreConfig config)
     {
         var x = config.Extraction;
-        yield return ("pagination.totalItems", config.Pagination?.TotalItems);
-        yield return ("pagination.pageSize", config.Pagination?.PageSize);
-        yield return ("extraction.products", x.Products);
-        yield return ("extraction.variants", x.Variants);
-        yield return ("extraction.product.id", x.Product.Id);
-        yield return ("extraction.product.name", x.Product.Name);
-        yield return ("extraction.product.brand", x.Product.Brand);
-        yield return ("extraction.product.url", x.Product.Url);
-        yield return ("extraction.variant.id", x.Variant.Id);
-        yield return ("extraction.variant.name", x.Variant.Name);
-        yield return ("extraction.variant.url", x.Variant.Url);
-        yield return ("extraction.variant.packSize", x.Variant.PackSize);
-        yield return ("extraction.variant.price", x.Variant.Price);
-        yield return ("extraction.variant.oldPrice", x.Variant.OldPrice);
-        yield return ("extraction.variant.inStock", x.Variant.InStock);
-        yield return ("extraction.variant.outOfStock", x.Variant.OutOfStock);
+        yield return ("pagination.totalItems", config.Pagination?.TotalItems, false);
+        yield return ("pagination.pageSize", config.Pagination?.PageSize, false);
+        yield return ("extraction.products", x.Products, true);
+        yield return ("extraction.variants", x.Variants, true);
+        yield return ("extraction.product.id", x.Product.Id, false);
+        yield return ("extraction.product.name", x.Product.Name, false);
+        yield return ("extraction.product.brand", x.Product.Brand, false);
+        yield return ("extraction.product.url", x.Product.Url, false);
+        yield return ("extraction.variant.id", x.Variant.Id, false);
+        yield return ("extraction.variant.name", x.Variant.Name, false);
+        yield return ("extraction.variant.url", x.Variant.Url, false);
+        yield return ("extraction.variant.packSize", x.Variant.PackSize, false);
+        yield return ("extraction.variant.price", x.Variant.Price, false);
+        yield return ("extraction.variant.oldPrice", x.Variant.OldPrice, false);
+        yield return ("extraction.variant.inStock", x.Variant.InStock, false);
+        yield return ("extraction.variant.outOfStock", x.Variant.OutOfStock, false);
     }
 }
