@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
+import { keepWhileLoading } from '../../core/api/keep-while-loading';
 import { ProductsApi } from '../../core/api/products-api';
 import { categoryColor } from '../../shared/format/category-colors';
 import { PackSizePipe } from '../../shared/format/pack-size';
@@ -36,24 +37,33 @@ export class ProductPage {
   protected readonly product = this.api.details(() => this.productId());
   protected readonly similar = this.api.similar(() => this.productId());
 
+  /** What the page shows: while another pack size loads, the previous one stays (dimmed, with a progress bar). */
+  protected readonly shown = keepWhileLoading(this.product);
+  protected readonly shownSimilar = keepWhileLoading(this.similar);
+
+  /** Another product or pack size is loading over the one on screen (the first load shows the skeleton instead). */
+  protected readonly switching = computed(() => this.product.isLoading() && this.shown() !== undefined);
+
   protected readonly notFound = computed(() => {
     const error = this.product.error();
     return this.productId() === undefined || (error instanceof HttpErrorResponse && error.status === 404);
   });
 
   protected readonly availability = computed(() => {
-    if (!this.product.hasValue()) {
+    const product = this.shown();
+    if (product === undefined) {
       return '';
     }
-    const stores = this.product.value().offers.filter((offer) => offer.inStock).length;
+    const stores = product.offers.filter((offer) => offer.inStock).length;
     return stores === 0
       ? 'Немає в наявності'
       : `Є в ${stores} ${pluralUk(stores, { one: 'магазині', few: 'магазинах', many: 'магазинах' })}`;
   });
 
-  protected readonly galleryColor = computed(() =>
-    this.product.hasValue() ? categoryColor(this.product.value().category.id - 1) : undefined,
-  );
+  protected readonly galleryColor = computed(() => {
+    const product = this.shown();
+    return product === undefined ? undefined : categoryColor(product.category.id - 1);
+  });
 
   constructor() {
     const title = inject(Title);

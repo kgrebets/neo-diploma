@@ -24,7 +24,7 @@ import { CartLine } from '../cart-line/cart-line';
       </div>
       @for (line of group().lines; track line.productId) {
         @if (items().get(line.productId); as item) {
-          <app-cart-line [line]="line" [item]="item" [storeId]="group().storeId" />
+          <app-cart-line [line]="line" [item]="item" />
         }
       }
     </section>

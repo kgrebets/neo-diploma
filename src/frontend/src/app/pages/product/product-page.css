@@ -198,3 +198,32 @@ a.variant:hover {
     margin-top: 40px;
   }
 }
+
+/* Another pack size loading over the one on screen: dimmed content and a bar under the header. */
+.page--switching .top,
+.page--switching .section {
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.switching {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  height: 3px;
+  margin-bottom: -3px;
+  border-radius: var(--bk-radius-pill);
+  background: linear-gradient(90deg, transparent, var(--bk-color-primary), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: product-switching 1s ease-in-out infinite;
+}
+
+@keyframes product-switching {
+  from {
+    background-position: -50% 0;
+  }
+  to {
+    background-position: 150% 0;
+  }
+}

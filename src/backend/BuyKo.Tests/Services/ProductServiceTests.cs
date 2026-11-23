@@ -100,7 +100,7 @@ public sealed class ProductServiceTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task GetById_OrdersOffers_InStockCheapestFirst_AndMarksBest()
+    public async Task GetById_ShowsOnlyOffersInStock_CheapestFirst_AndMarksBest()
     {
         var service = CreateService(
             Product(1, offers: [Offer(1, 689m), Offer(2, 598m, inStock: false), Offer(3, 642m)]));
@@ -108,8 +108,8 @@ public sealed class ProductServiceTests(DatabaseFixture database)
         var product = await service.GetByIdAsync(1);
 
         Assert.NotNull(product);
-        Assert.Equal(new[] { 3, 1, 2 }, product.Offers.Select(o => o.StoreId));
-        Assert.Equal(new[] { true, false, false }, product.Offers.Select(o => o.IsBest));
+        Assert.Equal(new[] { 3, 1 }, product.Offers.Select(o => o.StoreId));
+        Assert.Equal(new[] { true, false }, product.Offers.Select(o => o.IsBest));
     }
 
     [Fact]

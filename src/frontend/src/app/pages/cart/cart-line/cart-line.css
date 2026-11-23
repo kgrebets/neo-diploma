@@ -45,19 +45,10 @@
   color: var(--bk-color-primary);
 }
 
-.line__sub,
-.line__others {
+.line__sub {
   font-size: 14px;
   font-weight: 600;
   color: var(--bk-color-text-subtle);
-}
-
-.line__others {
-  font-size: 13px;
-}
-
-.line__na {
-  color: var(--bk-color-accent-text);
 }
 
 .line__store {

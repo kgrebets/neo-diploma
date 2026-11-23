@@ -120,7 +120,7 @@ describe('CartPage', () => {
     await fixture.whenStable();
 
     expect(groupNames()).toEqual(['Магазин C', 'Магазин A']);
-    expect(text(root.querySelector('.line__others'))).toBe('В інших: Магазин A — 689 ₴ · Магазин B — 642 ₴');
+    expect(root.querySelector('.line__others')).toBeNull(); // no «В інших: …»: the plan is the answer
     expect(text(root.querySelector('.total b'))).toBe('1 177 ₴');
     expect(root.querySelector('.rows__save')).toBeNull();
     expect(text(root.querySelector('.summary .bk-btn-primary'))).toBe('Відкрити 2 товари в магазинах ↗');

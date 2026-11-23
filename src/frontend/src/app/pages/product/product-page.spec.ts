@@ -77,6 +77,25 @@ describe('ProductPage', () => {
     expect(text(root.querySelector('.similar'))).toContain('Purina Pro Plan Sterilised');
   });
 
+  it('keeps the product on screen with a progress bar while another pack size loads', async () => {
+    await open('1');
+    http.expectOne('/api/v1/products/1').flush(DETAILS);
+    http.expectOne('/api/v1/products/1/similar').flush(SIMILAR);
+    await fixture.whenStable();
+
+    await open('27');
+    expect(text(root.querySelector('h1'))).toBe(DETAILS.name);
+    expect(root.querySelector('.switching')).not.toBeNull();
+    expect(root.querySelector('.page')?.getAttribute('aria-busy')).toBe('true');
+
+    http.expectOne('/api/v1/products/27').flush({ ...DETAILS, id: 27, name: 'Royal Canin Indoor 27, 400 г' });
+    http.expectOne('/api/v1/products/27/similar').flush(SIMILAR);
+    await fixture.whenStable();
+
+    expect(text(root.querySelector('h1'))).toBe('Royal Canin Indoor 27, 400 г');
+    expect(root.querySelector('.switching')).toBeNull();
+  });
+
   it('adds the chosen quantity to the cart', async () => {
     await open('1');
     http.expectOne('/api/v1/products/1').flush(DETAILS);

@@ -82,9 +82,10 @@ internal sealed class ProductService(IProductDbService productDb) : IProductServ
         var bestPrice = BestPrice(product);
         var inStockPrices = product.Offers.Where(o => o.InStock).Select(o => o.Price).ToList();
 
+        // Only what can be bought now: an offer that is out of stock has nothing to compare.
         var offers = product.Offers
-            .OrderByDescending(o => o.InStock)
-            .ThenBy(o => o.Price)
+            .Where(o => o.InStock)
+            .OrderBy(o => o.Price)
             .ThenBy(o => o.Store.Name, StringComparer.Ordinal)
             .Select(o => new OfferDto(
                 o.StoreId,
@@ -98,7 +99,10 @@ internal sealed class ProductService(IProductDbService productDb) : IProductServ
                 IsBest: o.InStock && o.Price == bestPrice))
             .ToList();
 
-        var variantDtos = variants
+        // Pack sizes nobody has in stock are left out (a promo pack a store sold out); the current one always stays.
+        // Only the current one left — no switcher at all.
+        var available = variants.Where(v => v.Id == product.Id || BestPrice(v) is not null).ToList();
+        var variantDtos = (available.Count > 1 ? available : [])
             .OrderBy(v => UnitPrice.InBaseUnits(v.PackSizeValue, v.PackSizeUnit))
             .Select(v => new ProductVariantDto(v.Id, PackSizeOf(v), BestPrice(v), IsCurrent: v.Id == product.Id))
             .ToList();

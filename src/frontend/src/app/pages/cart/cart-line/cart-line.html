@@ -11,22 +11,6 @@
         · {{ line().unitPrice | uah }}/шт.
       }
     </span>
-    @if (otherOffers().length > 0) {
-      <span class="line__others">
-        В інших:
-        @for (offer of otherOffers(); track offer.storeId; let last = $last) {
-          {{ offer.storeName }} —
-          @if (offer.inStock) {
-            {{ offer.price | uah }}
-          } @else {
-            <span class="line__na">немає</span>
-          }
-          @if (!last) {
-            ·
-          }
-        }
-      </span>
-    }
     <a class="line__store" [href]="line().url" target="_blank" rel="noopener noreferrer">Відкрити в магазині ↗</a>
   </div>
 

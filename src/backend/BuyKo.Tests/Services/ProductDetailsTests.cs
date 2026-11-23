@@ -40,19 +40,35 @@ public sealed class ProductDetailsTests(DatabaseFixture database)
     }
 
     [Fact]
-    public async Task Variants_AreTheLinesPackSizes_SmallestFirst()
+    public async Task Variants_AreTheLinesPackSizesInStock_SmallestFirst()
     {
         var service = CreateService(
             Product(1, packSize: 2, unit: PackUnit.Kg, lineKey: "indoor", offers: [Offer(1, 598m)]),
-            Product(2, packSize: 10, unit: PackUnit.Kg, lineKey: "indoor"),
+            Product(2, packSize: 10, unit: PackUnit.Kg, lineKey: "indoor", offers: [Offer(1, 2745m)]),
             Product(3, packSize: 400, unit: PackUnit.G, lineKey: "indoor", offers: [Offer(1, 185m)]),
-            Product(4, packSize: 1, unit: PackUnit.Kg, lineKey: "other"));
+            Product(4, packSize: 12, unit: PackUnit.Kg, lineKey: "indoor", offers: [Offer(2, 3230m, inStock: false)]),
+            Product(5, packSize: 2.4m, unit: PackUnit.Kg, lineKey: "indoor"),
+            Product(6, packSize: 1, unit: PackUnit.Kg, lineKey: "other"));
 
         var product = await service.GetByIdAsync(1);
 
+        // 12 kg is sold out everywhere and 2.4 kg has no offers: neither is offered as a pack size.
         Assert.Equal(new[] { 3, 1, 2 }, product!.Variants.Select(v => v.Id));
         Assert.Equal(new[] { false, true, false }, product.Variants.Select(v => v.IsCurrent));
-        Assert.Equal(new decimal?[] { 185m, 598m, null }, product.Variants.Select(v => v.MinPrice));
+        Assert.Equal(new decimal?[] { 185m, 598m, 2745m }, product.Variants.Select(v => v.MinPrice));
+    }
+
+    [Fact]
+    public async Task Variants_KeepTheCurrentPackSize_EvenSoldOut_AndAreEmptyWhenNothingElseIsLeft()
+    {
+        var service = CreateService(
+            Product(1, packSize: 12, unit: PackUnit.Kg, lineKey: "indoor", offers: [Offer(2, 3230m, inStock: false)]),
+            Product(2, packSize: 2, unit: PackUnit.Kg, lineKey: "indoor", offers: [Offer(1, 598m)]),
+            Product(3, packSize: 400, unit: PackUnit.G, lineKey: "lonely", offers: [Offer(1, 185m)]),
+            Product(4, packSize: 10, unit: PackUnit.Kg, lineKey: "lonely", offers: [Offer(1, 2745m, inStock: false)]));
+
+        Assert.Equal(new[] { 2, 1 }, (await service.GetByIdAsync(1))!.Variants.Select(v => v.Id));
+        Assert.Empty((await service.GetByIdAsync(3))!.Variants);
     }
 
     [Fact]

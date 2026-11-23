@@ -8,7 +8,7 @@ import { QuantityStepper } from '../../../shared/cart/quantity-stepper';
 import { PackSizePipe } from '../../../shared/format/pack-size';
 import { UahPipe } from '../../../shared/format/uah.pipe';
 
-/** One product inside a store group: prices elsewhere, quantity, line total, removal with undo. */
+/** One product inside a store group: quantity, line total, link to the store, removal with undo. */
 @Component({
   selector: 'app-cart-line',
   imports: [NgOptimizedImage, RouterLink, QuantityStepper, PackSizePipe, UahPipe],
@@ -21,13 +21,9 @@ export class CartLine {
 
   readonly line = input.required<CartPlanLine>();
   readonly item = input.required<CartItemInfo>();
-  readonly storeId = input.required<number>();
 
   /** Taken from the cart right away; server totals catch up after the next recalculation. */
   protected readonly quantity = computed(() => this.cart.quantityOf(this.item().productId));
-
-  /** Offers of the other stores, for «В інших: …». */
-  protected readonly otherOffers = computed(() => this.item().offers.filter((offer) => offer.storeId !== this.storeId()));
 
   /** Never below 1 here: removing is the trash button's job (with undo). */
   protected step(delta: -1 | 1): void {

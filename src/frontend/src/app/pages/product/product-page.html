@@ -1,6 +1,8 @@
-<div class="page bk-container">
-  @if (product.hasValue()) {
-    @let p = product.value();
+<div class="page bk-container" [class.page--switching]="switching()" [attr.aria-busy]="switching()">
+  @if (switching()) {
+    <div class="switching" role="progressbar" aria-label="Завантаження товару"></div>
+  }
+  @if (shown(); as p) {
 
     <nav class="crumbs" aria-label="Навігаційний ланцюжок">
       <a routerLink="/">Головна</a>
@@ -57,11 +59,12 @@
     <app-offers-table class="section" [product]="p" />
     <app-product-info class="section" [product]="p" />
 
-    @if (similar.hasValue() && similar.value().length > 0) {
+    @let similarItems = shownSimilar() ?? [];
+    @if (similarItems.length > 0) {
       <section class="section" aria-labelledby="similar-title">
         <h2 id="similar-title" class="section__title">Схожі товари</h2>
         <ul class="similar">
-          @for (item of similar.value(); track item.id) {
+          @for (item of similarItems; track item.id) {
             <li><app-product-card [product]="item" /></li>
           }
         </ul>
