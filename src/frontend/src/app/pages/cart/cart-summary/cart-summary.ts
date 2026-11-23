@@ -1,9 +1,11 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { CartPlan } from '../../../core/models/api.models';
+import { ToastService } from '../../../core/toast/toast-service';
+import { pluralUk } from '../../../shared/format/plural';
 import { UahPipe } from '../../../shared/format/uah.pipe';
 
-/** «Підсумок»: total of the chosen plan, number of stores and savings. */
+/** «Підсумок»: total of the chosen plan, number of stores, and one button that opens every product page in the stores. */
 @Component({
   selector: 'app-cart-summary',
   imports: [UahPipe],
@@ -19,19 +21,15 @@ import { UahPipe } from '../../../shared/format/uah.pipe';
           <dt>Магазинів</dt>
           <dd>{{ plan().storesCount }}</dd>
         </div>
-        @if (savings() > 0) {
-          <div class="rows__save">
-            <dt>Ваша економія</dt>
-            <dd>{{ savings() | uah }}</dd>
-          </div>
-        }
       </dl>
       <div class="total">
         <span>Разом</span>
         <b>{{ plan().total | uah }}</b>
       </div>
-      <button type="button" class="bk-btn-primary" (click)="goToStores()">Перейти до магазинів →</button>
-      <p class="fine">Економія — порівняно з найвищими цінами на ці товари. Ціни без урахування доставки.</p>
+      <button type="button" class="bk-btn-primary" (click)="openAll()">{{ buttonLabel() }}</button>
+      <p class="fine">
+        Кожен товар відкриється в новій вкладці на сторінці магазину. Ціни без урахування доставки.
+      </p>
     </div>
   `,
   styles: `
@@ -77,19 +75,6 @@ import { UahPipe } from '../../../shared/format/uah.pipe';
       margin: 0;
     }
 
-    .rows .rows__save {
-      margin: 0 -14px;
-      padding: 12px 14px;
-      border-radius: 14px;
-      background: var(--bk-color-primary-soft);
-      color: var(--bk-color-primary-hover);
-      font-weight: 800;
-    }
-
-    .rows .rows__save dt {
-      color: inherit;
-    }
-
     .total {
       display: flex;
       align-items: baseline;
@@ -116,18 +101,47 @@ import { UahPipe } from '../../../shared/format/uah.pipe';
   `,
 })
 export class CartSummary {
-  private readonly document = inject(DOCUMENT);
+  private readonly window = inject(DOCUMENT).defaultView;
+  private readonly toast = inject(ToastService);
 
   readonly plan = input.required<CartPlan>();
-  readonly maxTotal = input.required<number>();
 
-  protected readonly units = computed(() => this.plan().stores.reduce((sum, store) => sum + store.units, 0));
-  protected readonly savings = computed(() => this.maxTotal() - this.plan().total);
+  protected readonly units = computed(() =>
+    this.plan().stores.reduce((sum, store) => sum + store.units, 0),
+  );
 
-  /** We cannot place orders in the stores, so the button leads to the per-store links. */
-  protected goToStores(): void {
-    const groups = this.document.getElementById('cart-groups');
-    groups?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    groups?.querySelector<HTMLElement>('.group__go')?.focus({ preventScroll: true });
+  /** Product pages of the chosen plan, store by store. */
+  private readonly urls = computed(() =>
+    this.plan().stores.flatMap((store) => store.lines.map((line) => line.url)),
+  );
+
+  /** «Відкрити 4 товари в магазинах ↗». */
+  protected readonly buttonLabel = computed(() => {
+    const count = this.urls().length;
+    return `Відкрити ${count} ${pluralUk(count, { one: 'товар', few: 'товари', many: 'товарів' })} в магазинах ↗`;
+  });
+
+  /**
+   * Opens every product page in a new tab: the same as clicking «Відкрити в магазині» on each line, in one click.
+   * Browsers let one click open only one pop-up unless the site is allowed to; the rest is reported.
+   */
+  protected openAll(): void {
+    const urls = this.urls();
+    const opened = urls.filter((url) => {
+      const tab = this.window?.open(url, '_blank');
+      if (tab) {
+        tab.opener = null;
+      }
+      return tab !== null && tab !== undefined;
+    }).length;
+
+    if (opened < urls.length) {
+      this.toast.show(
+        `Браузер відкрив ${opened} з ${urls.length} вкладок. Дозвольте спливаючі вікна для цього сайту ` +
+          'або відкрийте решту посиланнями «Відкрити в магазині».',
+        {},
+        8000,
+      );
+    }
   }
 }

@@ -122,7 +122,33 @@ describe('CartPage', () => {
     expect(groupNames()).toEqual(['Магазин C', 'Магазин A']);
     expect(text(root.querySelector('.line__others'))).toBe('В інших: Магазин A — 689 ₴ · Магазин B — 642 ₴');
     expect(text(root.querySelector('.total b'))).toBe('1 177 ₴');
-    expect(text(root.querySelector('.rows__save dd'))).toBe('124 ₴');
+    expect(root.querySelector('.rows__save')).toBeNull();
+    expect(text(root.querySelector('.summary .bk-btn-primary'))).toBe('Відкрити 2 товари в магазинах ↗');
+  });
+
+  it('opens every product of the plan in a new tab with one click', async () => {
+    await openWithDemoCart();
+    const open = vi.spyOn(window, 'open').mockImplementation(() => ({ opener: window }) as unknown as Window);
+
+    root.querySelector<HTMLButtonElement>('.summary .bk-btn-primary')!.click();
+
+    expect(open.mock.calls).toEqual([
+      ['https://store-c.example/p/1', '_blank'],
+      ['https://store-a.example/p/6', '_blank'],
+    ]);
+    expect(TestBed.inject(ToastService).toast()).toBeNull();
+    open.mockRestore();
+  });
+
+  it('says how many tabs the browser blocked', async () => {
+    await openWithDemoCart();
+    let calls = 0;
+    const open = vi.spyOn(window, 'open').mockImplementation(() => (calls++ === 0 ? ({ opener: window } as unknown as Window) : null));
+
+    root.querySelector<HTMLButtonElement>('.summary .bk-btn-primary')!.click();
+
+    expect(TestBed.inject(ToastService).toast()?.text).toContain('Браузер відкрив 1 з 2 вкладок');
+    open.mockRestore();
   });
 
   it('switches to the fewest-stores plan and remembers the choice', async () => {

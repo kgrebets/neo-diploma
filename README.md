@@ -63,6 +63,10 @@ dotnet ef database update --project src/backend/BuyKo.Data
 `-- --store rost --max-pages 1 --dry-run true` або `-- --match-only true`.
 Деталі: [docs/architecture.md](docs/architecture.md#збір-даних).
 
+**На GitHub Actions** (`.github/workflows/ingest.yml`): щодня о 17:00 UTC (19:00 за Києвом узимку) — усі магазини,
+увесь каталог; вручну — Actions → «Ingest stores» → Run workflow (магазин, сторінок, dry run, match only), зупинка —
+«Cancel workflow». Рядок підключення — секрет репозиторію `BUYKO_CONNECTION_STRING`.
+
 ## Тести
 
 Тести бекенду працюють зі справжнім PostgreSQL: поруч із робочою базою вони самі створюють і використовують

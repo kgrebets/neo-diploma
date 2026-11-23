@@ -1,0 +1,77 @@
+# Store worker: crawls the store catalogs, writes offers to the database (Neon) and matches them to products.
+# Manual run: Actions → "Ingest stores" → Run workflow (choose a store and a page limit). Stop: "Cancel workflow".
+# Nightly: every store, whole catalog. See docs/architecture.md → «Збір даних».
+name: Ingest stores
+
+on:
+  workflow_dispatch:
+    inputs:
+      store:
+        description: Store to crawl
+        type: choice
+        options: [rost, pethouse, masterzoo, all]
+        default: rost
+      max_pages:
+        description: Pages per catalog (0 — the whole catalog)
+        type: number
+        default: 2
+      dry_run:
+        description: Only print, do not touch the database
+        type: boolean
+        default: false
+      match_only:
+        description: No crawling, only matching and catalog tidying
+        type: boolean
+        default: false
+  schedule:
+    # GitHub schedules are in UTC: 17:00 UTC is 19:00 in Kyiv in winter (EET) and 20:00 in summer (EEST).
+    # A scheduled run may start a few minutes late.
+    - cron: '0 17 * * *'
+
+# One run at a time: a manual run and the nightly one must not write to the database together.
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build the worker
+        run: dotnet build src/backend/BuyKo.Ingestion.Worker -c Release
+
+      - name: Run the worker
+        env:
+          DOTNET_ENVIRONMENT: Production
+          ConnectionStrings__BuyKo: ${{ secrets.BUYKO_CONNECTION_STRING }}
+          # Empty on the nightly run: every store, whole catalog.
+          STORE: ${{ inputs.store }}
+          MAX_PAGES: ${{ inputs.max_pages }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          MATCH_ONLY: ${{ inputs.match_only }}
+        run: |
+          set -o pipefail
+          store="${STORE:-all}"; [ "$store" = all ] && store=""
+          dotnet run --project src/backend/BuyKo.Ingestion.Worker -c Release --no-build --no-launch-profile -- \
+            "--store=$store" --max-pages "${MAX_PAGES:-0}" --dry-run "${DRY_RUN:-false}" --match-only "${MATCH_ONLY:-false}" \
+            | tee worker.log
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Ingest: ${{ github.event_name }}"
+            echo '```'
+            grep -E 'записано|Каталог прочитано|Прочитано не весь|Зіставлення|Каталог:|не пускає|доступ заборонено|fail:' worker.log || echo 'no summary lines'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
