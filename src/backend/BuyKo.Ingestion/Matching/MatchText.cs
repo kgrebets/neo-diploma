@@ -25,6 +25,8 @@ internal static class MatchText
     {
         ["sterilized"] = "sterilised", ["neutered"] = "sterilised", ["kittens"] = "kitten",
         ["blueberries"] = "blueberry", ["cranberries"] = "cranberry", ["oat"] = "oats",
+        // РОСТ: "Клуб4Лапи Преміум" = "Club 4 Paws Premium".
+        ["преміум"] = "premium",
         // Whole words only: the stem "біл" would also catch "білок" (protein).
         ["біла"] = "white", ["білої"] = "white", ["білою"] = "white", ["білий"] = "white", ["білого"] = "white",
     };
@@ -154,14 +156,21 @@ internal static class MatchText
         return null;
     }
 
-    /// <summary>Distinctive words of a name: canonical tokens without the brand, generic words and the brand's noise words.</summary>
+    /// <summary>
+    /// Distinctive words of a name: canonical tokens without the brand (in any of its spellings, <see cref="BrandNames"/>),
+    /// generic words and the brand's noise words.
+    /// </summary>
     public static HashSet<string> Distinctive(string name, string? brandName)
     {
         var tokens = Tokens(name);
         var brandKey = brandName is null ? "" : Compact(brandName);
-        if (FindSpan(tokens, brandKey) is { } span)
+        foreach (var spelling in brandName is null ? [] : BrandNames.Spellings(brandName))
         {
-            tokens.RemoveRange(span.Start, span.Length);
+            if (FindSpan(tokens, spelling) is { } span)
+            {
+                tokens.RemoveRange(span.Start, span.Length);
+                break;
+            }
         }
 
         BrandNoise.TryGetValue(brandKey, out var noise);

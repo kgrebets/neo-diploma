@@ -46,19 +46,31 @@ public sealed class NamingAndTidyTests
     [InlineData("Сухий корм для кошенят Royal Canin Kitten Sterilised", "Royal Canin", "Royal Canin Kitten Sterilised")]
     [InlineData("Сухий корм для котів, які живуть в приміщенні Royal Canin Indoor 27", "Royal Canin", "Royal Canin Indoor 27")]
     [InlineData("Сухий корм для котів Club 4 Paws Premium - кролик", "Club 4 Paws", "Club 4 Paws Premium, кролик")]
-    [InlineData("Сухий корм для стерилізованих котів Optimeal з індичкою", "Optimeal", "Optimeal з індичкою для стерилізованих котів")]
+    [InlineData("Сухий корм для стерилізованих котів Optimeal з індичкою", "Optimeal", "Optimeal для стерилізованих котів, індичка")]
     [InlineData("Royal Canin сухий корм д/котів STERILISED", "Royal Canin", "Royal Canin Sterilised")]
     [InlineData("Royal Canin сухий корм д/кошенят KITTEN", "Royal Canin", "Royal Canin Kitten")]
-    [InlineData("ProPlan корм сухий д/стерилізованих котів Індичка", "Pro Plan", "Pro Plan для стерилізованих котів Індичка")]
-    [InlineData("FARMINA GF Корм сухий д/стериліз.котів курка/гранат 156407", "Farmina", "Farmina GF для стерилізованих котів курка/гранат")]
-    [InlineData("Клуб4Лапи Преміум сухий корм д/котів КУРКА", "Клуб 4 Лапи", "Клуб 4 Лапи Преміум Курка")]
+    [InlineData("ProPlan корм сухий д/стерилізованих котів Індичка", "Pro Plan", "Pro Plan для стерилізованих котів, індичка")]
+    [InlineData("FARMINA GF Корм сухий д/стериліз.котів курка/гранат 156407", "Farmina", "Farmina GF для стерилізованих котів, курка та гранат")]
     [InlineData("Pro Plan VD корм сухий д/котів EN з розладом ШКТ", "Pro Plan", "Pro Plan VD EN з розладом ШКТ")]
     [InlineData("Набір сухого і вологого корму для котів Brit Care Sterilized", "Brit", "Набір сухого і вологого корму Brit Care Sterilized")]
-    // Zoolandia, after its name rewrites: a flavor the line already says is not repeated.
+    // Another name of the brand goes with the brand words: the catalog's brand comes first.
+    [InlineData("Клуб4Лапи Преміум сухий корм д/котів КУРКА", "Club 4 Paws", "Club 4 Paws Преміум, курка")]
+    [InlineData("Purina Pro Plan Adult Sterilised Renal Plus Rabbit - кролик", "Pro Plan", "Pro Plan Adult Sterilised Renal Plus, кролик")]
+    // The flavor is said once, in Ukrainian, after the line: English flavor words leave the line with their "with", "&", "and".
     [InlineData("Brit Care Grain Free Sterilized Sensitive - кролик", "Brit Care", "Brit Care Grain Free Sterilized Sensitive, кролик")]
-    [InlineData("Purina Pro Plan Adult Sterilised Renal Plus Rabbit - кролик", "Purina Pro Plan", "Purina Pro Plan Adult Sterilised Renal Plus Rabbit")]
-    [InlineData("Savory Gourmand Turkey and Duck - індичка/качка", "Savory", "Savory Gourmand Turkey and Duck")]
-    [InlineData("Monge Monoprotein Sterilised Cat Beef - з яловичиною", "Monge", "Monge Monoprotein Sterilised Cat Beef")]
+    [InlineData("Savory Gourmand Turkey and Duck - індичка/качка", "Savory", "Savory Gourmand, індичка та качка")]
+    [InlineData("Monge Monoprotein Sterilised Cat Beef - з яловичиною", "Monge", "Monge Monoprotein Sterilised Cat, яловичина")]
+    [InlineData("Savory Kitten Chicken With Fresh Turkey", "Savory", "Savory Kitten, курка та індичка")]
+    [InlineData("Bonacibo Adult Cat Chicken&Rice with Anchovy", "BonaCibo", "BonaCibo Adult Cat, курка, рис та анчоус")]
+    [InlineData("Farmina N&D GF Cat Chicken&Pomegranate Neutered Adult - курка/гранат", "Farmina", "Farmina N&D GF Cat Neutered Adult, курка та гранат")]
+    [InlineData("Сухий корм для котів Carnilove Duck & Pheasant Hairball Control - качка та фазан", "Carnilove", "Carnilove Hairball Control, качка та фазан")]
+    [InlineData("Сухий корм для котів Brit Premium by Nature Cat Sterilized Salmon - курка", "Brit Premium", "Brit Premium by Nature Cat Sterilized, лосось та курка")]
+    [InlineData("Сухий корм для котів Nature's Protection Urinary з білою рибою", "Nature's Protection", "Nature's Protection Urinary, біла риба")]
+    // What only looks like a flavor stays: a number before it, "&" between other words, a store's own flavor text.
+    [InlineData("Orijen Six Fish", "Orijen", "Orijen Six Fish")]
+    [InlineData("Royal Canin Hair & Skin Care", "Royal Canin", "Royal Canin Hair & Skin Care")]
+    [InlineData("Сухий корм для котів Optimeal Beauty Podium - морепродукти", "Optimeal Beauty", "Optimeal Beauty Podium, морепродукти")]
+    [InlineData("Сухий корм для котів Acana Wild Prairie - курка, овес, спельта та гранат", "Acana", "Acana Wild Prairie, курка, овес, спельта та гранат")]
     public void Name_IsBrandLineAudienceAndFlavor_WithoutTheCategory(string title, string brand, string expected)
     {
         Assert.Equal(expected, ProductNaming.Clean(title, brand));
@@ -162,6 +174,53 @@ public sealed class NamingAndTidyTests
         Assert.Equal("royal-canin-sterilised", a.LineKey);
         Assert.Null(b.LineKey); // same line and pack size as a: only one may have the key
         Assert.Equal("Royal Canin Sterilised (перевірено), 400 г", confirmed.Name);
+    }
+
+    [Fact]
+    public void AnotherNameOfABrand_IsTheSameBrand_ForMatching()
+    {
+        // "Purina Pro Plan" (PetHouse, Zoolandia) is "Pro Plan" (MasterZoo, РОСТ); "Клуб4Лапи" in a РОСТ title is Club 4 Paws.
+        var proPlan = new BrandEntity { Id = 4, Name = "Pro Plan", Slug = "pro-plan" };
+        var club = new BrandEntity { Id = 5, Name = "Club 4 Paws", Slug = "club-4-paws" };
+        var zoo = Offer(MasterZoo, "Сухий корм для кошенят Pro Plan Kitten - курка", "Pro Plan", 400, PackUnit.G);
+        var house = Offer(PetHouse, "Purina Pro Plan Kitten Chicken", "Purina Pro Plan", 400, PackUnit.G);
+        var clubZoo = Offer(MasterZoo, "Сухий корм для котів Club 4 Paws Premium - курка", "Club 4 Paws", 2, PackUnit.Kg);
+        var clubRost = Offer(Rost, "Клуб4Лапи Преміум сухий корм д/котів КУРКА", null, 2, PackUnit.Kg);
+
+        var brands = new List<BrandEntity> { proPlan, club };
+        var result = OfferMatcher.Match([zoo, house, clubZoo, clubRost], brands, [], Now);
+
+        Assert.Equal(2, brands.Count); // no "Purina Pro Plan", no "Клуб 4 Лапи"
+        Assert.Equal(2, result.Matched);
+        Assert.Equal(1.000m, house.MatchScore); // "Purina" goes with the brand words, it is not a distinctive word
+        Assert.Equal(1.000m, clubRost.MatchScore); // "Преміум" = "Premium"
+        Assert.Equal(["Pro Plan Kitten, курка, 400 г", "Club 4 Paws Premium, курка, 2 кг"], result.NewProducts.Select(p => p.Name));
+    }
+
+    [Fact]
+    public void BrandUnderAnotherName_JoinsTheCatalogBrand_AndItsDuplicatesMerge()
+    {
+        var proPlan = new BrandEntity { Id = 4, Name = "Pro Plan", Slug = "pro-plan" };
+        var purina = new BrandEntity { Id = 31, Name = "Purina Pro Plan", Slug = "purina-pro-plan" };
+        var club = new BrandEntity { Id = 45, Name = "Клуб 4 Лапи", Slug = "клуб-4-лапи" };
+        var older = Product(10, proPlan, "Pro Plan Kitten, курка, 400 г",
+            Offer(MasterZoo, "Сухий корм для кошенят Pro Plan Kitten - курка", "Pro Plan", 400, PackUnit.G));
+        var newer = Product(900, purina, "Purina Pro Plan Kitten Chicken, 400 г",
+            Offer(PetHouse, "Purina Pro Plan Kitten Chicken", "Purina Pro Plan", 400, PackUnit.G));
+        var clubOnly = Product(901, club, "Клуб 4 Лапи Premium, 400 г",
+            Offer(PetHouse, "Клуб 4 Лапи Premium Hairball Control", "Клуб 4 Лапи", 400, PackUnit.G));
+        var brands = new List<BrandEntity> { proPlan, purina, club };
+        var products = new List<ProductEntity> { older, newer, clubOnly };
+
+        var gone = BrandNames.Tidy(brands, products);
+        var result = CatalogTidier.Tidy(products, Now);
+
+        Assert.Same(purina, Assert.Single(gone));
+        Assert.Equal(["Pro Plan", "Club 4 Paws"], brands.Select(b => b.Name)); // no "Club 4 Paws" yet: the row is renamed
+        Assert.Equal("club-4-paws", club.Slug);
+        Assert.Same(newer, Assert.Single(result.Removed));
+        Assert.Equal(new[] { MasterZoo, PetHouse }, older.Offers.Select(o => o.StoreId).Order());
+        Assert.Equal("Club 4 Paws Premium Hairball Control, 400 г", clubOnly.Name);
     }
 
     private static int _nextId;

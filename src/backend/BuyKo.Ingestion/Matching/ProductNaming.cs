@@ -8,7 +8,7 @@ namespace BuyKo.Ingestion.Matching;
 /// <summary>
 /// The name a product shows in the catalog: <b>brand + line [+ for whom, when the line does not say it] [, flavor], pack size</b>,
 /// e.g. "Royal Canin Kitten Sterilised, 400 г", "Club 4 Paws Premium, кролик, 2 кг",
-/// "Pro Plan Індичка для стерилізованих котів, 1,5 кг".
+/// "Pro Plan для стерилізованих котів, індичка, 1,5 кг". The flavor is said once, in Ukrainian (<see cref="Flavors"/>).
 /// The category ("Сухий корм для котів", "корм сухий д/котів") is the catalog's business, not the product's name:
 /// MasterZoo and РОСТ put it into every title, PetHouse never does.
 /// </summary>
@@ -53,13 +53,16 @@ internal static partial class ProductNaming
         // What comes before the brand is the store's category prefix ("для кошенят перської породи", "Набір … корму для котів").
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
         var prefix = "";
-        if (FindBrand(words, MatchText.Compact(brandName)) is { } brand)
+        if (BrandNames.Spellings(brandName).Select(key => FindBrand(words, key)).FirstOrDefault(found => found is not null) is { } brand)
         {
             prefix = string.Join(' ', words.Take(brand.Start));
             words.RemoveRange(0, brand.Start + brand.Length);
         }
 
-        var rest = string.Join(' ', words);
+        // Flavors leave the line and come last, in Ukrainian: "Kitten Chicken With Fresh Turkey" → "Kitten", "курка та індичка".
+        var flavors = new List<string>();
+        prefix = Flavors.Take(prefix, flavors);
+        var rest = Flavors.Take(string.Join(' ', words), flavors);
         var line = Audience().Replace(rest, " ");
 
         // An audience after the brand stays where the store put it (normalized), unless the line already says it.
@@ -82,18 +85,7 @@ internal static partial class ProductNaming
             }
         }
 
-        return string.IsNullOrWhiteSpace(flavor) || SaysAlready(name, flavor) ? name : $"{name}, {Tidy(flavor)}";
-    }
-
-    /// <summary>
-    /// The name already says the flavor: "Pro Plan Renal Plus Sterilised Adult Turkey" and "індичка",
-    /// "Savory Gourmand Turkey and Duck" and "індичка/качка".
-    /// </summary>
-    private static bool SaysAlready(string name, string flavor)
-    {
-        var flavorWords = MatchText.Distinctive(flavor, brandName: null);
-        var nameWords = MatchText.Tokens(name).Select(MatchText.Canonical).ToHashSet(StringComparer.Ordinal);
-        return flavorWords.Count > 0 && flavorWords.IsSubsetOf(nameWords);
+        return Flavors.Describe(flavors, flavor is null ? null : Tidy(flavor)) is { } said ? $"{name}, {said}" : name;
     }
 
     /// <summary>

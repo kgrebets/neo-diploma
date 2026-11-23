@@ -22,5 +22,8 @@ public interface IMatchingDbService
     /// <summary>Deletes a product that has given its offers to another one (merge).</summary>
     void RemoveProduct(ProductEntity product);
 
+    /// <summary>Deletes a brand whose products have moved to another one (another name of the same brand).</summary>
+    void RemoveBrand(BrandEntity brand);
+
     Task SaveChangesAsync(CancellationToken ct = default);
 }

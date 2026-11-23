@@ -4,8 +4,9 @@ using BuyKo.Data.Entities;
 namespace BuyKo.Ingestion.Matching;
 
 /// <summary>
-/// One matching run over the database: offers waiting for matching (<see cref="OfferMatcher"/>), then the whole
-/// catalog brought in line with the current rules (<see cref="CatalogTidier"/>: merges, names, line keys).
+/// One matching run over the database: brands under another name joined to the catalog's brand (<see cref="BrandNames"/>),
+/// offers waiting for matching (<see cref="OfferMatcher"/>), then the whole catalog brought in line with the current rules
+/// (<see cref="CatalogTidier"/>: merges, names, line keys).
 /// </summary>
 public sealed class OfferMatchingRunner(IMatchingDbService db, TimeProvider time)
 {
@@ -16,6 +17,12 @@ public sealed class OfferMatchingRunner(IMatchingDbService db, TimeProvider time
         var brands = await db.GetBrandsAsync(ct);
         var products = await db.GetProductsAsync(ct);
         var savedKeys = products.ToDictionary(p => p, p => p.LineKey);
+
+        // Another name of a known brand: its products join that brand, so the tidier below can merge the duplicates.
+        foreach (var brand in BrandNames.Tidy(brands, products))
+        {
+            db.RemoveBrand(brand);
+        }
 
         var matching = pending.Count == 0 ? MatchingResult.Nothing : OfferMatcher.Match(pending, brands, products, now);
         foreach (var product in matching.NewProducts)

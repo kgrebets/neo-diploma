@@ -80,22 +80,23 @@ internal static class OfferMatcher
     {
         if (!string.IsNullOrWhiteSpace(offer.Brand))
         {
-            var key = MatchText.Compact(offer.Brand);
+            var name = BrandNames.Canonical(string.Join(' ', offer.Brand.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+            var key = MatchText.Compact(name);
             var known = brands.FirstOrDefault(b => MatchText.Compact(b.Name) == key);
             if (known is not null)
             {
                 return known;
             }
 
-            var name = string.Join(' ', offer.Brand.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
             var brand = new BrandEntity { Name = name, Slug = BrandEntity.SlugOf(name) };
             brands.Add(brand);
             return brand;
         }
 
+        // "Клуб4Лапи Преміум …" is Club 4 Paws: every spelling of a brand counts, the longest found wins.
         var tokens = MatchText.Tokens(offer.Title);
         return brands
-            .Select(b => (Brand: b, Key: MatchText.Compact(b.Name)))
+            .SelectMany(b => BrandNames.Spellings(b.Name).Select(key => (Brand: b, Key: key)))
             .Where(b => b.Key.Length >= 3 && MatchText.FindSpan(tokens, b.Key) is not null)
             .OrderByDescending(b => b.Key.Length)
             .Select(b => b.Brand)
