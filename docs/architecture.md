@@ -277,6 +277,25 @@ robots.txt просить `Crawl-delay: 2` (`requestDelayMs: 2000`) і забо�
 - Scalar (`/scalar`) і OpenAPI (`/openapi/v1.json`) доступні тільки в Development.
 - Перший запуск на чистій копії: Debug-збірка API сама виконує `npm install` (target `EnsureFrontendPackages`).
 
+## Деплой
+
+- Хостинг — SmarterASP.NET (Windows, IIS), сайт https://tebaiot-001-site1.etempurl.com. Один застосунок: API віддає
+  і `/api`, і зібраний Angular з `wwwroot`; будь-який маршрут, що не є файлом і не `/api/…`, отримує `index.html`
+  (`MapFallbackToFile` у `Program.cs`), невідомий `/api/…` — 404 ProblemDetails.
+- GitHub Actions `.github/workflows/deploy.yml` (push у `main`, що зачіпає застосунок, або вручну): `npm ci` + `ng build`,
+  `dotnet publish -r win-x86 --self-contained` (пул застосунків 32-бітний, runtime .NET 10 на сервері не потрібен),
+  копія `dist/buyko-web/browser` у `wwwroot`, Web Deploy (`msdeploy`, правило `AppOffline`), smoke-тест `/` і `/api/v1/categories`.
+- Сервер Web Deploy — `win6167.site4now.net` (у workflow). Секрети репозиторію: `SMARTHOST_WEBDEPLOY_USERNAME`,
+  `SMARTHOST_WEBDEPLOY_PASSWORD` і `BUYKO_CONNECTION_STRING` (той самий, що у воркера). Workflow записує рядок підключення
+  в `appsettings.Production.json` опублікованого сайту — поза `wwwroot`, тож назовні він не віддається.
+- База — PostgreSQL на тому ж хостингу (`pg6001.site4now.net:6432`): вихідний порт 5432 до Neon відкривається лише на
+  дорожчому плані. План дає одну базу PostgreSQL, тому тести створюють свої бази `*_tests` на Neon:
+  рядок `ConnectionStrings:BuyKoTests` у user secrets (якщо його немає — сервер з `ConnectionStrings:BuyKo`).
+  Порт 6432 — PgBouncer: сесійні налаштування (`SET search_path …`) переходять до наступних клієнтів, тому застосунок
+  і скрипти їх не змінюють. Дані перенесено з Neon 2026-11-24 (`pg_dump` → `psql`, кількість рядків звірено).
+- Хостингом можна керувати з Claude Code через MCP SmarterASP (`https://mcp.site4now.net/mcp`, ключ — у змінній
+  середовища `SMARTERASP_API_KEY`, не в репозиторії).
+
 ## Ухвалені рішення
 
 | # | Рішення | Чому |

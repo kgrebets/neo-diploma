@@ -123,6 +123,17 @@ public sealed class CatalogApiTests(DatabaseFixture database)
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
+    [Theory]
+    [InlineData("/api/v1/no-such-resource")]
+    [InlineData("/api/v2/products")]
+    public async Task UnknownApiRoute_Returns404ProblemDetails_NotTheSpa(string url)
+    {
+        var response = await _client.GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
     [Fact]
     public async Task CategoryImages_AreServed()
     {

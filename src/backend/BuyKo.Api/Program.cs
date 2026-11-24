@@ -55,9 +55,15 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();    // /scalar: interactive API docs
 }
 
-app.UseStaticFiles();               // wwwroot: category images
+app.UseStaticFiles();               // wwwroot: category images; in production also the built Angular app
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+
+// Production serves the Angular SPA from wwwroot (the deploy workflow copies the build there): any route that is not
+// a file goes to index.html, so /product/4 opens on reload. Unknown API routes stay 404 ProblemDetails.
+// In development wwwroot has no index.html and SpaProxy serves the app from the Angular dev server instead.
+app.MapFallback("api/{**path}", () => Results.NotFound());
+app.MapFallbackToFile("index.html");
 
 app.Run();

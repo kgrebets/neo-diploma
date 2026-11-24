@@ -1,0 +1,109 @@
+# Deploys the site to SmarterASP.NET (IIS, Windows) over Web Deploy: the API with the built Angular app in wwwroot.
+# Runs on every push to main that touches the app, or manually: Actions → "Deploy site" → Run workflow.
+# Secrets (Settings → Secrets and variables → Actions):
+#   SMARTHOST_WEBDEPLOY_USERNAME  Web Deploy user (tebaiot-001)
+#   SMARTHOST_WEBDEPLOY_PASSWORD  Web Deploy password
+#   BUYKO_CONNECTION_STRING       the database (same secret as the ingest worker); written into appsettings.Production.json
+#                                 of the published site, outside wwwroot, so it is never served
+# See docs/architecture.md → «Деплой».
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/backend/BuyKo.Api/**'
+      - 'src/backend/BuyKo.Services/**'
+      - 'src/backend/BuyKo.Data/**'
+      - 'src/frontend/**'
+      - 'src/backend/Directory.Build.props'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+# A newer deploy waits for the running one instead of overwriting files mid-sync.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  WEBDEPLOY_SERVER: win6167.site4now.net
+  SITE_NAME: tebaiot-001-site1
+  SITE_URL: https://tebaiot-001-site1.etempurl.com
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build the frontend
+        run: |
+          npm --prefix src/frontend ci
+          npm --prefix src/frontend run build
+
+      # Self-contained win-x86: the hosting's application pool is 32-bit and may not have the .NET 10 runtime.
+      - name: Publish the API
+        run: >
+          dotnet publish src/backend/BuyKo.Api -c Release -r win-x86 --self-contained true
+          -p:SkipFrontendInstall=true -o publish
+
+      - name: Put the frontend into wwwroot
+        shell: pwsh
+        run: Copy-Item -Path src/frontend/dist/buyko-web/browser/* -Destination publish/wwwroot -Recurse -Force
+
+      - name: Write the connection string
+        shell: pwsh
+        env:
+          CONNECTION_STRING: ${{ secrets.BUYKO_CONNECTION_STRING }}
+        run: |
+          if (-not $env:CONNECTION_STRING) { throw 'Secret BUYKO_CONNECTION_STRING is not set.' }
+          @{ ConnectionStrings = @{ BuyKo = $env:CONNECTION_STRING } } | ConvertTo-Json |
+            Set-Content publish/appsettings.Production.json -Encoding utf8
+
+      - name: Deploy over Web Deploy
+        shell: pwsh
+        env:
+          WEBDEPLOY_USERNAME: ${{ secrets.SMARTHOST_WEBDEPLOY_USERNAME }}
+          WEBDEPLOY_PASSWORD: ${{ secrets.SMARTHOST_WEBDEPLOY_PASSWORD }}
+        run: |
+          foreach ($name in 'WEBDEPLOY_USERNAME', 'WEBDEPLOY_PASSWORD') {
+            if (-not [Environment]::GetEnvironmentVariable($name)) { throw "Secret SMARTHOST_$name is not set." }
+          }
+          $msdeploy = "${env:ProgramFiles}\IIS\Microsoft Web Deploy V3\msdeploy.exe"
+          if (-not (Test-Path $msdeploy)) {
+            choco install webdeploy -y --no-progress | Out-Null
+          }
+          $publish = (Resolve-Path publish).Path
+          $computer = "https://${env:WEBDEPLOY_SERVER}:8172/msdeploy.axd?site=${env:SITE_NAME}"
+          # AppOffline: IIS stops the app while files are replaced (otherwise its DLLs are locked).
+          # The logs folder on the server is left alone.
+          & $msdeploy -verb:sync `
+            "-source:contentPath=$publish" `
+            "-dest:contentPath=${env:SITE_NAME},computerName=$computer,userName=${env:WEBDEPLOY_USERNAME},password=${env:WEBDEPLOY_PASSWORD},authType=Basic" `
+            -enableRule:AppOffline `
+            "-skip:objectName=dirPath,absolutePath=\\logs$" `
+            -retryAttempts:3 -retryInterval:5000
+          if ($LASTEXITCODE -ne 0) { throw "msdeploy failed with exit code $LASTEXITCODE" }
+
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          Start-Sleep -Seconds 10
+          foreach ($path in '/', '/api/v1/categories') {
+            $response = Invoke-WebRequest "${env:SITE_URL}$path" -UseBasicParsing -TimeoutSec 60 -MaximumRetryCount 5 -RetryIntervalSec 10
+            "$path → HTTP $($response.StatusCode)"
+          }

@@ -2,13 +2,15 @@ using BuyKo.Data.Database;
 using BuyKo.Data.Entities;
 using BuyKo.Data.Seeding;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Npgsql;
 
 namespace BuyKo.Tests.Database;
 
 /// <summary>
 /// PostgreSQL for the database and API tests: two databases next to the main one, on the same server and with the same
-/// connection string (user secrets, <c>ConnectionStrings:BuyKo</c>), created on first use and migrated on every run:
+/// connection string (user secrets, <c>ConnectionStrings:BuyKo</c>, or <c>ConnectionStrings:BuyKoTests</c> when set),
+/// created on first use and migrated on every run:
 /// <list type="bullet">
 /// <item><c>&lt;main&gt;_tests</c> — emptied and filled by every test (<see cref="Seed"/>);</item>
 /// <item><c>&lt;main&gt;_api_tests</c> — the demo catalog, reset once per run, for the real API (<see cref="Api"/>).</item>
@@ -18,6 +20,8 @@ namespace BuyKo.Tests.Database;
 /// </summary>
 public sealed class DatabaseFixture : IAsyncLifetime
 {
+    private const string TestsConnectionStringName = "BuyKoTests";
+
     private readonly List<IDisposable> _disposables = [];
     private string _testsConnectionString = "";
     private string _apiConnectionString = "";
@@ -28,7 +32,11 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        var main = DatabaseSetup.FindConnectionString(DatabaseSetup.LocalConfiguration())
+        // ConnectionStrings:BuyKoTests — a server where the tests may create their databases (Neon), when the main
+        // database lives on a hosting that allows only one database; otherwise the main connection string's server.
+        var configuration = DatabaseSetup.LocalConfiguration();
+        var main = (configuration.GetConnectionString(TestsConnectionStringName) is { Length: > 0 } tests ? tests : null)
+            ?? DatabaseSetup.FindConnectionString(configuration)
             ?? throw new InvalidOperationException(
                 "Database tests need the PostgreSQL connection string. " + DatabaseSetup.MissingConnectionStringHelp +
                 " The tests create and use separate databases '<name>_tests' and '<name>_api_tests', never the main one.");
