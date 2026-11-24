@@ -6,12 +6,12 @@ namespace BuyKo.Data.DbServices;
 internal sealed class ProductImageDbService(BuyKoDbContext db) : IProductImageDbService
 {
     public async Task<List<ProductImageCandidate>> GetProductsWithoutImageAsync(
-        IReadOnlyCollection<string> storeCodes, int limit, CancellationToken ct = default)
+        IReadOnlyCollection<string> storeCodes, int afterId, int limit, CancellationToken ct = default)
     {
         var codes = storeCodes.ToArray();
         var rows = await db.Products
             .AsNoTracking()
-            .Where(p => p.ImageUrl == null
+            .Where(p => p.Id > afterId && p.ImageUrl == null
                 && p.Offers.Any(o => o.ImageUrl != null && codes.Contains(o.Store.Code)))
             .OrderBy(p => p.Id)
             .Take(limit)

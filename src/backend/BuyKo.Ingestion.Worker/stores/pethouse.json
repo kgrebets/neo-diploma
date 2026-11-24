@@ -6,7 +6,7 @@
   "id": "pethouse",
   "name": "PetHouse",
   "website": "https://pethouse.ua/",
-  "requestDelayMs": 1000,
+  "requestDelayMs": 2000,
 
   "catalogs": [
     {

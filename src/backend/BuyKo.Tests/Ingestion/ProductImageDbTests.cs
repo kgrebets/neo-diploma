@@ -22,7 +22,7 @@ public sealed class ProductImageDbTests(DatabaseFixture database)
             Product(4, offers: [WithImage(Offer(2, 100), "https://store-2.example/4.jpg")]), // only a store not asked
             Product(5, offers: [WithImage(Offer(3, 100), "https://store-3.example/5.jpg")]));
 
-        var found = await new ProductImageDbService(db).GetProductsWithoutImageAsync(["store-1", "store-3"], limit: 10);
+        var found = await new ProductImageDbService(db).GetProductsWithoutImageAsync(["store-1", "store-3"], afterId: 0, limit: 10);
 
         Assert.Equal(new[] { 2, 5 }, found.Select(p => p.ProductId));
         Assert.Equal(2, found[0].CategoryId);
@@ -30,8 +30,10 @@ public sealed class ProductImageDbTests(DatabaseFixture database)
             new[] { ("store-1", "https://store-1.example/2.jpg", true), ("store-3", "https://store-3.example/2.jpg", false) },
             found[0].Sources.Select(s => (s.StoreCode, s.Url, s.InStock)).Order());
 
-        Assert.Equal(new[] { 2 }, (await new ProductImageDbService(db).GetProductsWithoutImageAsync(["store-1", "store-3"], limit: 1))
+        Assert.Equal(new[] { 2 }, (await new ProductImageDbService(db).GetProductsWithoutImageAsync(["store-1", "store-3"], afterId: 0, limit: 1))
             .Select(p => p.ProductId));
+        Assert.Equal(new[] { 5 }, (await new ProductImageDbService(db).GetProductsWithoutImageAsync(["store-1", "store-3"], afterId: 2, limit: 10))
+            .Select(p => p.ProductId)); // the next page
     }
 
     [Fact]
@@ -44,7 +46,7 @@ public sealed class ProductImageDbTests(DatabaseFixture database)
 
         await using var check = database.NewContext();
         Assert.Equal("/images/1/7.webp", (await check.Products.SingleAsync(p => p.Id == 7)).ImageUrl);
-        Assert.Empty(await images.GetProductsWithoutImageAsync(["store-1"], 10));
+        Assert.Empty(await images.GetProductsWithoutImageAsync(["store-1"], 0, 10));
     }
 
     [Fact]

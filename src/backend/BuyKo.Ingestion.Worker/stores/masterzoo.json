@@ -6,7 +6,7 @@
   "id": "masterzoo",
   "name": "MasterZoo",
   "website": "https://masterzoo.ua/",
-  "requestDelayMs": 1000,
+  "requestDelayMs": 2000,
 
   "catalogs": [
     {

@@ -1,48 +1,24 @@
-import { Component, input } from '@angular/core';
+import { Component } from '@angular/core';
 
-/** BuyKo logo: paw mark plus wordmark. `inverse` is the variant for dark backgrounds. */
+/** BuyKo logo: a supermarket trolley on the brand-green tile, no wordmark. The link around it carries the name. */
 @Component({
   selector: 'app-logo',
   template: `
     <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
       <rect width="40" height="40" rx="12" fill="#17774D" />
-      <ellipse cx="20" cy="24.5" rx="7" ry="6" fill="#FFFFFF" />
-      <circle cx="12.4" cy="17.4" r="2.7" fill="#FFFFFF" />
-      <circle cx="17.3" cy="12.8" r="2.7" fill="#FFFFFF" />
-      <circle cx="22.7" cy="12.8" r="2.7" fill="#FFFFFF" />
-      <circle cx="27.6" cy="17.4" r="2.7" fill="#FFFFFF" />
+      <g fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8.5 11h3.4l3.3 13.2h13.4l2.9-9.4H13.1" />
+        <path d="M15.2 24.2 14 27.6h15.3" />
+      </g>
+      <circle cx="16.4" cy="30.6" r="2" fill="#FFFFFF" />
+      <circle cx="27.2" cy="30.6" r="2" fill="#FFFFFF" />
     </svg>
-    <span class="wordmark">Buy<span class="accent">Ko</span></span>
   `,
   styles: `
     :host {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-    }
-
-    .wordmark {
-      font-family: var(--bk-font-display);
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--bk-color-text);
-    }
-
-    .accent {
-      color: var(--bk-color-primary);
-    }
-
-    :host(.inverse) .wordmark {
-      color: #fff;
-    }
-
-    :host(.inverse) .accent {
-      color: #8fd3ae;
     }
   `,
-  host: { '[class.inverse]': 'inverse()' },
 })
-export class Logo {
-  readonly inverse = input(false);
-}
+export class Logo {}

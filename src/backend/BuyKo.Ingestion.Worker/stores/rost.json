@@ -8,7 +8,7 @@
   "id": "rost",
   "name": "РОСТ",
   "website": "https://rostmarket.com.ua/",
-  "requestDelayMs": 1000,
+  "requestDelayMs": 2000,
 
   "catalogs": [
     {

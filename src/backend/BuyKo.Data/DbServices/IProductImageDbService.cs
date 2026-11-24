@@ -5,10 +5,11 @@ public interface IProductImageDbService
 {
     /// <summary>
     /// Products without <see cref="Entities.ProductEntity.ImageUrl"/> that have at least one offer with a photo from one of
-    /// <paramref name="storeCodes"/>, oldest first, at most <paramref name="limit"/>. Each comes with those photos.
+    /// <paramref name="storeCodes"/>, with ids above <paramref name="afterId"/>, oldest first, at most
+    /// <paramref name="limit"/>. Each comes with those photos.
     /// </summary>
     Task<List<ProductImageCandidate>> GetProductsWithoutImageAsync(
-        IReadOnlyCollection<string> storeCodes, int limit, CancellationToken ct = default);
+        IReadOnlyCollection<string> storeCodes, int afterId, int limit, CancellationToken ct = default);
 
     /// <summary>Sets the product's photo (a path on the BuyKo site) and saves it right away.</summary>
     Task SetImageAsync(int productId, string imageUrl, CancellationToken ct = default);

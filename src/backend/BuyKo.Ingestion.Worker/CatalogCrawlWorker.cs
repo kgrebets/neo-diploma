@@ -142,7 +142,7 @@ internal sealed class CatalogCrawlWorker(
     {
         if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
         {
-            Console.WriteLine($"::warning title=Магазин пропущено::{message}");
+            Console.WriteLine($"::warning title={(message.StartsWith("Фото", StringComparison.Ordinal) ? "Фото" : "Магазин пропущено")}::{message}");
         }
         else
         {
@@ -238,8 +238,14 @@ internal sealed class CatalogCrawlWorker(
             await using var scope = scopes.CreateAsyncScope();
             var result = await scope.ServiceProvider.GetRequiredService<ProductImageRunner>().RunAsync(stores, settings.ImagesMax, ct);
             Console.WriteLine(
-                $"Фото: товарів без фото, для яких є джерело, взято {result.Candidates}; завантажено {result.Saved}, " +
+                $"Фото: товарів без фото, для яких є джерело, взято {result.Attempted}; завантажено {result.Saved}, " +
                 $"не вдалося {result.Failed} (спробуємо наступного разу) за {stopwatch.Elapsed:mm\\:ss}.");
+            foreach (var blocked in result.Blocked)
+            {
+                // Not a failure of the run: e.g. Cloudflare challenges GitHub's data-centre IPs but lets home ones through.
+                Warn($"Фото з {blocked} не завантажено: магазин не віддає фото боту з цієї мережі. Їх можна завантажити " +
+                    "локальним прогоном: dotnet run --project src/backend/BuyKo.Ingestion.Worker -- --images-only true");
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

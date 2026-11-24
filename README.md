@@ -1,9 +1,9 @@
-# BuyKo (Байко)
+# Порівняння цін на товари для тварин
 
-Вебсервіс порівняння цін на товари для домашніх тварин: збираєш кошик — BuyKo показує, де купити все дешевше.
+Вебсервіс порівняння цін на товари для домашніх тварин: збираєш кошик — сервіс показує, де купити все дешевше.
 Магістерський проєкт. Опис продукту: [docs/BuyKo_Project_Overview.md](docs/BuyKo_Project_Overview.md).
 
-**Стек:** Angular 22 · ASP.NET Core (.NET 10) · PostgreSQL (Neon, EF Core). Схема БД: [docs/database.md](docs/database.md).
+**Стек:** Angular 22 · ASP.NET Core (.NET 10) · PostgreSQL (EF Core). Схема БД: [docs/database.md](docs/database.md).
 
 ## Вимоги
 

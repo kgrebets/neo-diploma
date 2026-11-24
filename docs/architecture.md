@@ -157,6 +157,10 @@ OfferMatchingRunner → OfferMatcher: нові offers → наявні products 
   інше число, `--images-only true` — лише цей крок, `--images false` — вимкнути. Без налаштувань FTP
   (`Ingestion:Images:FtpUsername`/`FtpPassword` у user secrets або змінних середовища) крок пропускається з повідомленням;
   помилка кроку — попередження, ціни вже збережено. Під час злиття дублікатів товар, що лишається, забирає фото злитого.
+  Фото й сторінки каталогу одного хоста стоять в одній черзі з паузою магазину (`requestDelayMs`). Хост, що відповів 403 (перевірка Cloudflare), до кінця прогону більше не питаємо, фото беремо з інших магазинів, а
+  його товари не займають місця в ліміті прогону. Так `assets.masterzoo.ua` відповідає машинам GitHub Actions (IP дата-центру),
+  а з домашнього IP віддає фото: фото MasterZoo завантажує локальний прогін
+  (`dotnet run --project src/backend/BuyKo.Ingestion.Worker -- --images-only true --images-max 5000`). Захист не обходимо.
 - Запуск:
   - Visual Studio: відкрити `BuyKo.Worker.slnx` (лише воркер, `BuyKo.Ingestion` і `BuyKo.Data`) і натиснути F5.
     Воркер там стартовий проєкт. Профілі: «Worker (appsettings.json)» і «Worker: whole catalog».
@@ -258,7 +262,7 @@ OfferMatchingRunner → OfferMatcher: нові offers → наявні products 
 «400 гр». Не `data-price-raw`: там неокруглена знижка («629.7225»), а 3–4 знаки після крапки читаються як тисячі.
 Назви «Бренд (транслітерація) Серія - Опис (смак)» очищує `nameRewrites`: лишаються бренд, серія й смак
 («Brit Care Grain Free Sterilized Sensitive - кролик»), бо опис додав би слова, яких немає в інших магазинах.
-robots.txt просить `Crawl-delay: 2` (`requestDelayMs: 2000`) і забороняє сортування, фільтри, розмір сторінки й пошук,
+robots.txt просить `Crawl-delay: 2` (`requestDelayMs: 2000`, як і в інших магазинах) і забороняє сортування, фільтри, розмір сторінки й пошук,
 але не `?page=N`. За Cloudflare, локально .NET-клієнта пускає без челенджу. Сухий корм для котів — 24 товари на сторінці,
 28 сторінок (2026-11-23), приблизно 1 хв; сторінка після останньої повторює її, і обхід на цьому зупиняється.
 Бренд Pro Plan магазин пише як «Purina Pro Plan» — як PetHouse, а MasterZoo і РОСТ — «Pro Plan»; це один бренд

@@ -26,7 +26,7 @@ public sealed class ProductImageTests
 
         var result = await Runner(db, fetcher, store).RunAsync(Stores(), null, CancellationToken.None);
 
-        Assert.Equal(new ProductImageResult(1, 1, 0), result);
+        Assert.Equal((1, 1, 0), (result.Attempted, result.Saved, result.Failed));
         Assert.Equal(new[] { "https://mz.test/a.jpg" }, fetcher.Requested); // MasterZoo is listed before РОСТ
         var (path, content) = Assert.Single(store.Uploaded);
         Assert.Equal("1/1935.webp", path);
@@ -64,9 +64,35 @@ public sealed class ProductImageTests
 
         var result = await Runner(db, fetcher, new FakeImageStore()).RunAsync(Stores(), null, CancellationToken.None);
 
-        Assert.Equal(new ProductImageResult(2, 1, 1), result);
+        Assert.Equal((2, 1, 1), (result.Attempted, result.Saved, result.Failed));
         Assert.Equal("/images/1/1.webp", db.Saved[1]);
         Assert.False(db.Saved.ContainsKey(2)); // stays without a photo, the next run tries again
+    }
+
+    [Fact]
+    public async Task StoreThatRefusesTheBot_IsNotAskedAgain_ItsProductsTakeOtherPhotos_OrLeaveRoomInTheBatch()
+    {
+        // Seen on GitHub Actions: assets.masterzoo.ua answers 403 with a Cloudflare challenge to data-centre IPs.
+        var db = new FakeImageDb(
+            Candidate(1, 1, Source("masterzoo", "https://mz.test/1.jpg"), Source("zoolandia", "https://zl.test/1.jpg")),
+            Candidate(2, 1, Source("masterzoo", "https://mz.test/2.jpg")),
+            Candidate(3, 1, Source("masterzoo", "https://mz.test/3.jpg"), Source("rost", "https://rost.test/3.jpg")),
+            Candidate(4, 1, Source("rost", "https://rost.test/4.jpg")));
+        var fetcher = new FakeFileFetcher
+        {
+            ["https://zl.test/1.jpg"] = Png(10, 10),
+            ["https://rost.test/3.jpg"] = Png(10, 10),
+            ["https://rost.test/4.jpg"] = Png(10, 10),
+        };
+        fetcher.RefusingHosts.Add("mz.test");
+
+        var result = await Runner(db, fetcher, new FakeImageStore()).RunAsync(Stores(), maxProducts: 3, CancellationToken.None);
+
+        Assert.Equal(new[] { "masterzoo" }, result.Blocked);
+        Assert.Equal(1, fetcher.Requested.Count(url => url.StartsWith("https://mz.test/", StringComparison.Ordinal)));
+        // Product 2 has only MasterZoo photos: it does not take a place, so product 4 still fits into the batch of 3.
+        Assert.Equal((3, 3, 0), (result.Attempted, result.Saved, result.Failed));
+        Assert.Equal(new[] { 1, 3, 4 }, db.Saved.Keys.Order());
     }
 
     [Fact]
@@ -144,15 +170,22 @@ public sealed class ProductImageTests
     {
         public Dictionary<int, string> Saved { get; } = [];
 
-        public string[] AskedStores { get; private set; } = [];
+        /// <summary>What the first page was asked for.</summary>
+        public string[]? AskedStores { get; private set; }
 
-        public int AskedLimit { get; private set; }
+        public int? AskedLimit { get; private set; }
 
+        /// <summary>Like the real query: products after the id that one of the stores has a photo of.</summary>
         public Task<List<ProductImageCandidate>> GetProductsWithoutImageAsync(
-            IReadOnlyCollection<string> storeCodes, int limit, CancellationToken ct = default)
+            IReadOnlyCollection<string> storeCodes, int afterId, int limit, CancellationToken ct = default)
         {
-            (AskedStores, AskedLimit) = (storeCodes.ToArray(), limit);
-            return Task.FromResult(candidates.Take(limit).ToList());
+            AskedStores ??= storeCodes.ToArray();
+            AskedLimit ??= limit;
+            return Task.FromResult(candidates
+                .Where(c => c.ProductId > afterId && !Saved.ContainsKey(c.ProductId) && c.Sources.Any(s => storeCodes.Contains(s.StoreCode)))
+                .OrderBy(c => c.ProductId)
+                .Take(limit)
+                .ToList());
         }
 
         public Task SetImageAsync(int productId, string imageUrl, CancellationToken ct = default)
@@ -167,9 +200,17 @@ public sealed class ProductImageTests
     {
         public List<string> Requested { get; } = [];
 
+        /// <summary>Hosts that answer 403 with a bot challenge.</summary>
+        public HashSet<string> RefusingHosts { get; } = [];
+
         public Task<FetchedFile?> GetFileAsync(Uri url, TimeSpan minInterval, long maxBytes, CancellationToken ct)
         {
             Requested.Add(url.AbsoluteUri);
+            if (RefusingHosts.Contains(url.Host))
+            {
+                throw new AccessDeniedException(url, System.Net.HttpStatusCode.Forbidden, isBotChallenge: true);
+            }
+
             return Task.FromResult(TryGetValue(url.AbsoluteUri, out var content)
                 ? new FetchedFile(url, content[0] == (byte)'<' ? "text/html" : "image/png", content)
                 : null);
