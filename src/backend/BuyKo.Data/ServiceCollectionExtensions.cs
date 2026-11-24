@@ -22,6 +22,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUserDbService, UserDbService>();
         services.AddScoped<IOfferImportDbService, OfferImportDbService>();
         services.AddScoped<IMatchingDbService, MatchingDbService>();
+        services.AddScoped<IProductImageDbService, ProductImageDbService>();
 
         return services;
     }

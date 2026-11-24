@@ -1,5 +1,5 @@
 <div class="line">
-  <a class="line__thumb" [routerLink]="['/product', item().productId]" tabindex="-1" aria-hidden="true">
+  <a class="line__thumb" [class.line__thumb--photo]="photo()" [routerLink]="['/product', item().productId]" tabindex="-1" aria-hidden="true">
     <img [ngSrc]="item().imageUrl" width="64" height="64" alt="" />
   </a>
 

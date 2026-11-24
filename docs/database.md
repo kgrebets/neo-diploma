@@ -65,7 +65,7 @@ users 1─* cart_items *─1 products
 | line_key | text, null | Ключ лінійки, що об'єднує фасування: `royal-canin-indoor` (400 г / 2 кг / 10 кг) — бренд і значущі слова назви. Null — товар без інших фасувань |
 | pack_size_value | numeric(10,3) | Кількість у фасуванні: 2 |
 | pack_size_unit | text, check | Одиниця: `kg`, `g`, `l`, `ml`, `pcs` (як enum `PackUnit`) |
-| image_url | text, null | Фото товару |
+| image_url | text, null | Фото товару: шлях на сайті BuyKo (`/images/{category_id}/{id}.webp`), копію завантажує воркер; null — фото ще немає |
 | description | text, null | Опис |
 | attributes | jsonb | Характеристики для сторінки товару в порядку показу: `[{"Name":"Тип корму","Value":"Сухий"}]`, порожньо — `[]`. Лише для показу, не для фільтрів |
 | created_at | timestamptz | |
@@ -102,7 +102,7 @@ users 1─* cart_items *─1 products
 | title | text | Назва в магазині (без мітки фасування, якщо її прибрав воркер) |
 | brand | text, null | Бренд як у магазині |
 | url | text | Сторінка товару в магазині |
-| image_url | text, null | Фото в магазині (воркер поки не збирає) |
+| image_url | text, null | Фото в магазині (абсолютне посилання), оновлюється кожним імпортом; джерело для фото товару |
 | pack_size_text | text, null | Мітка фасування з магазину як є: «400 грамів», «1,5 кг + 400 г» |
 | pack_size_value | numeric(10,3), null | Розпізнане фасування; null — не розпізнано |
 | pack_size_unit | text, null, check | `kg`, `g`, `l`, `ml`, `pcs` |

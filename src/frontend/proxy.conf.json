@@ -1,4 +1,9 @@
 {
+  "^/images/\\d+/": {
+    "target": "https://tebaiot-001-site1.etempurl.com",
+    "secure": true,
+    "changeOrigin": true
+  },
   "/api": {
     "target": "http://localhost:5080",
     "secure": false

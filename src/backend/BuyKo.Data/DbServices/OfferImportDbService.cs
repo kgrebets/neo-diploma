@@ -91,6 +91,7 @@ internal sealed class OfferImportDbService(BuyKoDbContext db) : IOfferImportDbSe
             offer.Price = import.Price;
             offer.OldPrice = import.OldPrice;
             offer.InStock = import.InStock;
+            offer.ImageUrl = import.ImageUrl;
             offer.LastSeenAt = seenAt;
         }
 

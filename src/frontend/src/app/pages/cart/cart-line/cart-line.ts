@@ -6,6 +6,7 @@ import { CartItemInfo, CartPlanLine } from '../../../core/models/api.models';
 import { ToastService } from '../../../core/toast/toast-service';
 import { QuantityStepper } from '../../../shared/cart/quantity-stepper';
 import { PackSizePipe } from '../../../shared/format/pack-size';
+import { isProductPhoto } from '../../../shared/format/product-photo';
 import { UahPipe } from '../../../shared/format/uah.pipe';
 
 /** One product inside a store group: quantity, line total, link to the store, removal with undo. */
@@ -24,6 +25,9 @@ export class CartLine {
 
   /** Taken from the cart right away; server totals catch up after the next recalculation. */
   protected readonly quantity = computed(() => this.cart.quantityOf(this.item().productId));
+
+  /** Store photos are shot on white: a white box lets them blend in; the category placeholder keeps the grey tile. */
+  protected readonly photo = computed(() => isProductPhoto(this.item().imageUrl));
 
   /** Never below 1 here: removing is the trash button's job (with undo). */
   protected step(delta: -1 | 1): void {

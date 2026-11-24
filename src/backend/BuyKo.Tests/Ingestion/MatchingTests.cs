@@ -26,6 +26,7 @@ public sealed class MatchingTests
     public void FirstOffer_BecomesAProduct_NamedWithItsPackSize()
     {
         var offer = Offer(PetHouse, "Royal Canin Indoor 27", "Royal Canin", 2, PackUnit.Kg);
+        offer.ImageUrl = "https://pethouse.ua/images/indoor-27.jpg";
         var brands = new List<BrandEntity>();
         var products = new List<ProductEntity>();
 
@@ -33,6 +34,7 @@ public sealed class MatchingTests
 
         var product = Assert.Single(result.NewProducts);
         Assert.Equal("Royal Canin Indoor 27, 2 кг", product.Name);
+        Assert.Null(product.ImageUrl); // a store's link is never the product photo: the photo step uploads our own copy
         Assert.Equal(("Royal Canin", "royal-canin"), (product.Brand.Name, product.Brand.Slug));
         Assert.Equal("royal-canin-indoor", product.LineKey);
         Assert.Equal((2m, PackUnit.Kg, 1), (product.PackSizeValue, product.PackSizeUnit, product.CategoryId));

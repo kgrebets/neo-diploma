@@ -1,5 +1,5 @@
 <article class="card">
-  <div class="card__art">
+  <div class="card__art" [class.card__art--photo]="photo()">
     <img [ngSrc]="product().imageUrl" width="132" height="132" alt="" [priority]="priority()" />
   </div>
 

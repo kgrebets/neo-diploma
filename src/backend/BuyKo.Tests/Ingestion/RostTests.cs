@@ -33,6 +33,7 @@ public sealed class RostTests
         Assert.Equal(("4кг", new PackSize(4, PackUnit.Kg)), (optimeal.PackSizeText, optimeal.PackSize));
         Assert.Equal((1836m, true), (optimeal.Price!.Value, optimeal.InStock));
         Assert.Equal("https://rostmarket.com.ua/korm-d-sterilizovanih-kotiv-z-indichkoju-4kg-opti-meal.html", optimeal.Url?.AbsoluteUri);
+        Assert.Equal("https://rostmarket.com.ua/media/catalog/product/4476098.jpg", optimeal.ImageUrl?.AbsoluteUri);
 
         // "FIT32" is part of the name, not a pack size; "0.4кг" is.
         Assert.Equal(("Royal Canin сухий корм д/котів FIT32", new PackSize(0.4m, PackUnit.Kg)), (page.Offers[1].Name, page.Offers[1].PackSize));

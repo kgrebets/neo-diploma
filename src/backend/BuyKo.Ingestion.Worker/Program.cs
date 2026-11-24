@@ -1,5 +1,6 @@
 using System.Text;
 using BuyKo.Ingestion;
+using BuyKo.Ingestion.Images;
 using BuyKo.Ingestion.Worker;
 
 // Cyrillic in any Windows console.
@@ -18,6 +19,9 @@ builder.Configuration.AddCommandLine(args, new Dictionary<string, string>
     ["--max-pages"] = $"{IngestionOptions.SectionName}:{nameof(IngestionOptions.MaxPages)}",
     ["--dry-run"] = $"{IngestionOptions.SectionName}:{nameof(IngestionOptions.DryRun)}",
     ["--match-only"] = $"{IngestionOptions.SectionName}:{nameof(IngestionOptions.MatchOnly)}",
+    ["--images"] = $"{ProductImageOptions.SectionName}:{nameof(ProductImageOptions.Enabled)}",
+    ["--images-only"] = $"{IngestionOptions.SectionName}:{nameof(IngestionOptions.ImagesOnly)}",
+    ["--images-max"] = $"{IngestionOptions.SectionName}:{nameof(IngestionOptions.ImagesMax)}",
 });
 
 builder.Logging.AddSimpleConsole(o =>
@@ -30,6 +34,7 @@ builder.Services
     .AddOptions<IngestionOptions>()
     .Bind(builder.Configuration.GetSection(IngestionOptions.SectionName))
     .Validate(o => o.MaxPages >= 0, "Ingestion:MaxPages must be 0 (the whole catalog) or more.")
+    .Validate(o => o.ImagesMax is null or >= 0, "Ingestion:ImagesMax must be 0 or more.")
     .ValidateOnStart();
 
 builder.Services.AddBuyKoIngestion();

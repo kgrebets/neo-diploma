@@ -90,12 +90,14 @@ jobs:
           $publish = (Resolve-Path publish).Path
           $computer = "https://${env:WEBDEPLOY_SERVER}:8172/msdeploy.axd?site=${env:SITE_NAME}"
           # AppOffline: IIS stops the app while files are replaced (otherwise its DLLs are locked).
-          # The logs folder on the server is left alone.
+          # Left alone on the server: the logs folder and product photos (wwwroot/images/<categoryId>/, uploaded by the
+          # ingest worker over FTP; a sync would delete them as files missing from the package).
           & $msdeploy -verb:sync `
             "-source:contentPath=$publish" `
             "-dest:contentPath=${env:SITE_NAME},computerName=$computer,userName=${env:WEBDEPLOY_USERNAME},password=${env:WEBDEPLOY_PASSWORD},authType=Basic" `
             -enableRule:AppOffline `
             "-skip:objectName=dirPath,absolutePath=\\logs$" `
+            "-skip:objectName=dirPath,absolutePath=\\wwwroot\\images\\\d+$" `
             -retryAttempts:3 -retryInterval:5000
           if ($LASTEXITCODE -ne 0) { throw "msdeploy failed with exit code $LASTEXITCODE" }
 

@@ -155,13 +155,36 @@ public static class StoreConfigLoader
         yield return ("extraction.product.name", x.Product.Name, false);
         yield return ("extraction.product.brand", x.Product.Brand, false);
         yield return ("extraction.product.url", x.Product.Url, false);
+        foreach (var image in Alternatives(x.Product.Image))
+        {
+            yield return ("extraction.product.image", image, false);
+        }
         yield return ("extraction.variant.id", x.Variant.Id, false);
         yield return ("extraction.variant.name", x.Variant.Name, false);
         yield return ("extraction.variant.url", x.Variant.Url, false);
+        foreach (var image in Alternatives(x.Variant.Image))
+        {
+            yield return ("extraction.variant.image", image, false);
+        }
         yield return ("extraction.variant.packSize", x.Variant.PackSize, false);
         yield return ("extraction.variant.price", x.Variant.Price, false);
         yield return ("extraction.variant.oldPrice", x.Variant.OldPrice, false);
         yield return ("extraction.variant.inStock", x.Variant.InStock, false);
         yield return ("extraction.variant.outOfStock", x.Variant.OutOfStock, false);
+    }
+
+    /// <summary>Photo fields may list fallbacks: "img@data-src || img@src".</summary>
+    private static IEnumerable<string?> Alternatives(string? field)
+    {
+        if (field is null)
+        {
+            yield return null;
+            yield break;
+        }
+
+        foreach (var path in field.Split(Extraction.CatalogPageExtractor.ImageAlternatives, StringSplitOptions.TrimEntries))
+        {
+            yield return path;
+        }
     }
 }

@@ -55,7 +55,8 @@ internal static class CatalogPageExtractor
                 PackSize: null,
                 Price: null,
                 OldPrice: null,
-                InStock: false);
+                InStock: false,
+                ImageUrl: Image(linkBase, FirstText(page, product, x.Product.Image)));
 
             var productOffers = new List<ScrapedOffer>();
             var variants = x.Variants is null ? [product] : page.Select(product, x.Variants).ToList();
@@ -103,6 +104,7 @@ internal static class CatalogPageExtractor
                     Price = price,
                     OldPrice = oldPrice > price ? oldPrice : null,
                     InStock = IsInStock(page, variant, x.Variant),
+                    ImageUrl = Image(linkBase, FirstText(page, variant, x.Variant.Image)) ?? productOffer.ImageUrl,
                 });
             }
 
@@ -189,6 +191,21 @@ internal static class CatalogPageExtractor
         page.PageTexts(path)
             .Select(text => int.TryParse(text.Trim().Trim('"'), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : (int?)null)
             .FirstOrDefault(n => n is not null);
+
+    /// <summary>
+    /// The first of alternatives separated by <see cref="ImageAlternatives"/> that finds something:
+    /// "img@data-src || img@src" — lazy-loaded cards keep the photo in data-src, the first cards of a page in src.
+    /// </summary>
+    private static string? FirstText<TNode>(IPageReader<TNode> page, TNode node, string? field) =>
+        field?.Split(ImageAlternatives, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(path => page.Text(node, path))
+            .FirstOrDefault(text => !string.IsNullOrWhiteSpace(text));
+
+    public const string ImageAlternatives = "||";
+
+    /// <summary>An http(s) photo link; placeholders like "data:image/gif…" (lazy loading) and other schemes are not photos.</summary>
+    private static Uri? Image(Uri pageUrl, string? url) =>
+        Absolute(pageUrl, url) is { Scheme: "http" or "https" } image ? image : null;
 
     private static Uri? Absolute(Uri pageUrl, string? url) =>
         string.IsNullOrWhiteSpace(url) ? null : Uri.TryCreate(pageUrl, url.Trim(), out var absolute) ? absolute : null;

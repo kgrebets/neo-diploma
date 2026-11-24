@@ -11,6 +11,7 @@ namespace BuyKo.Ingestion.Extraction;
 /// <param name="PackSize">Parsed <see cref="PackSizeText"/>; null when the label is not recognized.</param>
 /// <param name="Price">Current price in hryvnias; null when it could not be read.</param>
 /// <param name="OldPrice">Price before discount, only when it is higher than <see cref="Price"/>.</param>
+/// <param name="ImageUrl">The store's product photo, when the config maps one (<see cref="Configuration.ProductFieldsConfig.Image"/>).</param>
 public sealed record ScrapedOffer(
     string StoreId,
     string StoreName,
@@ -23,7 +24,8 @@ public sealed record ScrapedOffer(
     PackSize? PackSize,
     decimal? Price,
     decimal? OldPrice,
-    bool InStock);
+    bool InStock,
+    Uri? ImageUrl = null);
 
 /// <summary>What one catalog page contained.</summary>
 /// <param name="ProductIds">Store ids of the products on the page (to notice a page that repeats the previous one).</param>

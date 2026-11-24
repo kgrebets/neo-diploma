@@ -128,6 +128,13 @@ public sealed record ProductFieldsConfig
     public string? Brand { get; init; }
 
     public string? Url { get; init; }
+
+    /// <summary>
+    /// Product photo; a relative link is resolved like <see cref="Url"/>; fallbacks separated by "||"
+    /// ("img@data-src || img@src" for lazy loading). Leave it out for a store whose photos carry
+    /// a watermark (PetHouse): the worker takes product photos only from stores that map this field.
+    /// </summary>
+    public string? Image { get; init; }
 }
 
 /// <summary>Paths relative to a variant (or to the product when there are no variants).</summary>
@@ -140,6 +147,9 @@ public sealed record VariantFieldsConfig
 
     /// <summary>Link to this pack size; wins over the product link.</summary>
     public string? Url { get; init; }
+
+    /// <summary>Photo of this pack size; wins over the product photo.</summary>
+    public string? Image { get; init; }
 
     /// <summary>Pack size text, e.g. "400 грамм".</summary>
     public string? PackSize { get; init; }

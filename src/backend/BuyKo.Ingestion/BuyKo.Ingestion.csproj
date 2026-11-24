@@ -14,7 +14,12 @@
 
   <ItemGroup>
     <PackageReference Include="AngleSharp" Version="1.10.5" />
+    <PackageReference Include="FluentFTP" Version="55.0.0" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
+    <!-- Product photos: resize and WebP. The Linux native library is for the GitHub Actions runner (Windows ships with SkiaSharp). -->
+    <PackageReference Include="SkiaSharp" Version="4.156.2" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.156.2" />
   </ItemGroup>
 
 </Project>

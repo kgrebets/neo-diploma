@@ -33,7 +33,10 @@
       "id": "input[name=product_id]@value",
       "name": "a.product-grid__caption-title",
       "brand": "form.product-grid__content@data-ga4-item-brand",
-      "url": "a.product-grid__caption-title@href"
+      "url": "a.product-grid__caption-title@href",
+      // "/images/products_new/x355/…jpg?v=2" (355×355, robots.txt allows /images/): the first cards of a page have it
+      // in src, the lazy-loaded rest in data-src.
+      "image": ".product-grid__img img@data-src || .product-grid__img img@src"
     },
     "variants": ".product-grid__variant-btn",
     "variant": {

@@ -8,6 +8,7 @@ import { ProductsApi } from '../../core/api/products-api';
 import { categoryColor } from '../../shared/format/category-colors';
 import { PackSizePipe } from '../../shared/format/pack-size';
 import { pluralUk } from '../../shared/format/plural';
+import { isProductPhoto } from '../../shared/format/product-photo';
 import { UahPipe } from '../../shared/format/uah.pipe';
 import { ProductCard } from '../catalog/product-card/product-card';
 import { BuyBox } from './buy-box/buy-box';
@@ -62,7 +63,12 @@ export class ProductPage {
 
   protected readonly galleryColor = computed(() => {
     const product = this.shown();
-    return product === undefined ? undefined : categoryColor(product.category.id - 1);
+    if (product === undefined) {
+      return undefined;
+    }
+
+    // A photo has its own (mostly white) background; the pastel tile is for the category placeholder.
+    return isProductPhoto(product.imageUrl) ? 'var(--bk-color-surface)' : categoryColor(product.category.id - 1);
   });
 
   constructor() {

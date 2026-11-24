@@ -34,7 +34,9 @@
     "product": {
       "id": "sku",
       "name": "name",
-      "url": "offers.url"
+      "url": "offers.url",
+      // "https://rostmarket.com.ua/media/catalog/product/…jpg"; robots.txt does not disallow /media/.
+      "image": "image"
     },
     "variant": {
       "price": "offers.price",

@@ -91,6 +91,8 @@ internal static class CatalogTidier
                 OfferMatcher.Link(offer, into.Item, (decimal)Math.Round(into.Score, 3));
             }
 
+            // The photo file stays where it is: the survivor takes over its path instead of downloading it again.
+            into.Item.ImageUrl ??= product.ImageUrl;
             removed.Add(product);
         }
 

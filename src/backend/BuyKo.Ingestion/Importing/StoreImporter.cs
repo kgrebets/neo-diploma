@@ -99,7 +99,8 @@ public sealed class StoreImporter(CatalogCrawler crawler, IOfferImportDbService 
             PackSizeUnit: offer.PackSize?.Unit,
             Price: price,
             OldPrice: offer.OldPrice,
-            InStock: offer.InStock);
+            InStock: offer.InStock,
+            ImageUrl: offer.ImageUrl?.AbsoluteUri);
     }
 
     /// <summary>The crawler hit the page limit while the catalog may have more pages.</summary>

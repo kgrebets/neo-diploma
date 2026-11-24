@@ -36,6 +36,8 @@ public sealed class MasterZooTests
         Assert.Equal("https://masterzoo.ua/ua/catalog/koti/korm-dlya-kotv/pro-plan/renal-plus/?packing=14646", small.Url?.AbsoluteUri);
         Assert.Equal(new PackSize(400, PackUnit.G), small.PackSize);
         Assert.Equal((246m, (decimal?)null, true), (small.Price, small.OldPrice, small.InStock));
+        Assert.Equal("https://assets.masterzoo.ua/product-variant/images/variant-14646-main.jpg", small.ImageUrl?.AbsoluteUri);
+        Assert.Equal("https://assets.masterzoo.ua/product-variant/images/variant-14645-main.jpg", page.Offers[1].ImageUrl?.AbsoluteUri);
 
         Assert.Equal((632m, (decimal?)790m, true), (page.Offers[1].Price, page.Offers[1].OldPrice, page.Offers[1].InStock));
         Assert.False(page.Offers[2].InStock);
@@ -128,6 +130,12 @@ public sealed class MasterZooTests
         price,
         old_price = oldPrice,
         stockStatus = new { id = stock == "in_stock" ? 6 : 7, type = stock },
+        // Every pack size has its own photos, the main one first.
+        images = new[]
+        {
+            $"https://assets.masterzoo.ua/product-variant/images/variant-{id}-main.jpg",
+            $"https://assets.masterzoo.ua/product-variant/images/variant-{id}-back.jpg",
+        },
         variantAttributes = packing is null
             ? []
             : new[]

@@ -31,6 +31,16 @@
   background: var(--bk-color-surface-muted);
 }
 
+/* A photo of any shape is shown whole in the middle of the square box. */
+.card__art img {
+  object-fit: contain;
+}
+
+/* Store photos have a white background: on white they blend in instead of showing a white square on grey. */
+.card__art--photo {
+  background: var(--bk-color-surface);
+}
+
 .card__body {
   flex: 1;
   display: flex;

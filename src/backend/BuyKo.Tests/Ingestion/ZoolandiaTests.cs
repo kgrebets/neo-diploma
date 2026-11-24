@@ -89,6 +89,21 @@ public sealed class ZoolandiaTests
     }
 
     [Fact]
+    public void Photo_IsTakenFromSrc_OrFromDataSrcOfLazyCards_AsAnAbsoluteLink()
+    {
+        // The first cards of a page have the photo in src; the rest load lazily and keep it in data-src.
+        var eager = Card(1, "Brit", "Brit Care Sterilized - Сухий корм", "eager", Button(1, "2 кг", 500m, 500m, stock: true));
+        var lazy = Card(2, "Brit", "Brit Care Kitten - Сухий корм", "lazy", Button(2, "2 кг", 500m, 500m, stock: true))
+            .Replace("<img src=", "<img class=\"lazy\" data-src=", StringComparison.Ordinal);
+
+        var offers = CatalogPageExtractor.Extract(ZoolandiaPage(eager, lazy), CatalogPage, Zoolandia()).Offers;
+
+        Assert.Equal(
+            new[] { "https://zoolandia.com.ua/images/products_new/x355/eager.jpg?v=2", "https://zoolandia.com.ua/images/products_new/x355/lazy.jpg?v=2" },
+            offers.Select(o => o.ImageUrl?.AbsoluteUri));
+    }
+
+    [Fact]
     public void PageWithoutCards_HasNoProducts()
     {
         Assert.Equal(0, CatalogPageExtractor.Extract(ZoolandiaPage(), CatalogPage, Zoolandia()).ProductCount);

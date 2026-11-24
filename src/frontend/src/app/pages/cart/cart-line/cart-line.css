@@ -25,6 +25,16 @@
   background: var(--bk-color-surface-muted);
 }
 
+/* A photo of any shape is shown whole in the middle of the square box. */
+.line__thumb img {
+  object-fit: contain;
+}
+
+/* Store photos have a white background: on white they blend in instead of showing a white square on grey. */
+.line__thumb--photo {
+  background: var(--bk-color-surface);
+}
+
 .line__info {
   flex: 1 1 220px;
   min-width: 0;

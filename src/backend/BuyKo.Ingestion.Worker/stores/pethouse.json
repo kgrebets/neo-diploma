@@ -2,6 +2,7 @@
   // PetHouse is a Next.js site: the catalog page embeds its products (with every pack size, price and stock)
   // as hydration data, so we read that JSON instead of the HTML markup, which changes far more often.
   // Checked 2026-11-21: robots.txt allows /ua/shop/…; it only disallows ?sort, ?start, basket, account, search.
+  // No "image" on purpose: PetHouse photos carry a watermark, so product photos come from the other stores.
   "id": "pethouse",
   "name": "PetHouse",
   "website": "https://pethouse.ua/",

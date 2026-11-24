@@ -32,6 +32,7 @@ public interface IOfferImportDbService
 }
 
 /// <summary>One offer as the worker found it in a store catalog.</summary>
+/// <param name="ImageUrl">The store's photo of the product (absolute URL), when the store config maps one.</param>
 public sealed record OfferImport(
     string ExternalId,
     string? ExternalProductId,
@@ -43,7 +44,8 @@ public sealed record OfferImport(
     PackUnit? PackSizeUnit,
     decimal Price,
     decimal? OldPrice,
-    bool InStock);
+    bool InStock,
+    string? ImageUrl = null);
 
 /// <param name="Created">New offers.</param>
 /// <param name="Changed">Known offers whose price, old price or availability changed.</param>

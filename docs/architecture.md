@@ -145,6 +145,18 @@ OfferMatchingRunner → OfferMatcher: нові offers → наявні products 
   Найменш упевнені злиття v1.1 (схожість 0,75) перевірено вручну: правильні, ціни в магазинах збігаються.
   Лишаються різні назви однієї серії («Gastrointestinal Fibre Response» = «FIBRE RESPONSE») і смаки, яких немає в словнику, —
   для них ручна перевірка `/admin/matches` (roadmap).
+- **Фото товарів** (`Images/ProductImageRunner`, після зіставлення): кожен прогін (нічний, ручний, повторний, з одним
+  магазином чи `--match-only`) перевіряє весь каталог і дає фото кожному товару, у якого `image_url` ще порожній, а в
+  котрогось магазину-джерела є фото (`offers.image_url`, поле `image` у конфігу магазину). Порядок джерел —
+  `Ingestion:Images:SourceStores` (MasterZoo, Zoolandia, РОСТ; у межах магазину спершу пропозиція в наявності).
+  PetHouse не джерело: на його фото водяний знак. Фото качається тим самим ввічливим fetcher-ом (не частіше запиту на
+  секунду до хоста, User-Agent BuyKoBot), стискається SkiaSharp до 600 px WebP (q80, пропорції зберігаються, менші не
+  збільшуються) і йде по FTPS на хостинг у `wwwroot/images/{categoryId}/{productId}.webp`; у товар пишеться
+  `/images/{categoryId}/{productId}.webp` одразу після завантаження. Товари з фото повторно не качаються; якщо всі джерела
+  не вдалися — товар чекає наступного прогону. Не більше `MaxPerRun` (300) товарів за прогін, `--images-max N` —
+  інше число, `--images-only true` — лише цей крок, `--images false` — вимкнути. Без налаштувань FTP
+  (`Ingestion:Images:FtpUsername`/`FtpPassword` у user secrets або змінних середовища) крок пропускається з повідомленням;
+  помилка кроку — попередження, ціни вже збережено. Під час злиття дублікатів товар, що лишається, забирає фото злитого.
 - Запуск:
   - Visual Studio: відкрити `BuyKo.Worker.slnx` (лише воркер, `BuyKo.Ingestion` і `BuyKo.Data`) і натиснути F5.
     Воркер там стартовий проєкт. Профілі: «Worker (appsettings.json)» і «Worker: whole catalog».
@@ -152,9 +164,10 @@ OfferMatchingRunner → OfferMatcher: нові offers → наявні products 
   - VS Code: F5 → «Worker (appsettings.json)».
   - Термінал: `dotnet run --project src/backend/BuyKo.Ingestion.Worker`.
   - GitHub Actions (`.github/workflows/ingest.yml`): за розкладом щодня о 17:27 UTC (19:27 за Києвом взимку; не на початку години, бо тоді GitHub затримує або пропускає запуски) — усі магазини, увесь каталог;
-    вручну — «Run workflow» з полями `store`, `max_pages`, `dry_run`, `match_only`; «Cancel workflow» зупиняє прогін
-    (у `sync_runs` він стає `failed`). Один запуск за раз (`concurrency`), не довше 90 хв, рядок підключення — секрет
-    `BUYKO_CONNECTION_STRING`. Лог видно в реальному часі, підсумок — у Summary запуску. Машини GitHub мають IP
+    вручну — «Run workflow» з полями `store`, `max_pages`, `dry_run`, `match_only`, `images_only`, `images_max`;
+    «Cancel workflow» зупиняє прогін (у `sync_runs` він стає `failed`). Один запуск за раз (`concurrency`), не довше
+    90 хв, рядок підключення — секрет `BUYKO_CONNECTION_STRING`, FTP для фото — `SMARTHOST_FTP_USERNAME`,
+    `SMARTHOST_FTP_PASSWORD`. Лог видно в реальному часі, підсумок — у Summary запуску. Машини GitHub мають IP
     дата-центру, тож магазин за Cloudflare може відповісти челенджем — тоді прогін магазину `blocked`.
 - Налаштування для всіх магазинів — розділ `Ingestion` у `BuyKo.Ingestion.Worker/appsettings.json`:
   `MaxPages` — скільки сторінок читати в кожному каталозі кожного магазину (0 — увесь каталог, але не більше 1000);
@@ -293,6 +306,9 @@ robots.txt просить `Crawl-delay: 2` (`requestDelayMs: 2000`) і забо�
   рядок `ConnectionStrings:BuyKoTests` у user secrets (якщо його немає — сервер з `ConnectionStrings:BuyKo`).
   Порт 6432 — PgBouncer: сесійні налаштування (`SET search_path …`) переходять до наступних клієнтів, тому застосунок
   і скрипти їх не змінюють. Дані перенесено з Neon 2026-11-24 (`pg_dump` → `psql`, кількість рядків звірено).
+- Фото товарів (`wwwroot/images/{categoryId}/`) кладе на сервер воркер, у пакеті деплою їх немає, тому Web Deploy
+  пропускає ці теки (`-skip … wwwroot\images\\d+`), інакше синхронізація їх видалила б. У dev Angular-проксі віддає
+  `/images/{число}/…` з сайту на хостингу (база спільна, а файли лише там), решту `/images` — з локального API.
 - Тимчасові адреси `*.etempurl.com` хостинг закриває паролем (401 Basic на все), доки в основному акаунті не ввімкнено
   двофакторну автентифікацію; з правами на файли це не пов'язано.
 - Хостингом можна керувати з Claude Code через MCP SmarterASP (`https://mcp.site4now.net/mcp`, ключ — у змінній

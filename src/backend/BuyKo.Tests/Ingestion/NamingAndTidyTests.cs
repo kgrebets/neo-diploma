@@ -146,11 +146,13 @@ public sealed class NamingAndTidyTests
         var newer = Product(989, brand, "Royal Canin Sterilised, 400 г",
             Offer(PetHouse, "Royal Canin Sterilised", "Royal Canin", 400, PackUnit.G),
             Offer(Rost, "Royal Canin сухий корм д/котів STERILISED", null, 0.4m, PackUnit.Kg));
+        newer.ImageUrl = "/images/1/989.webp";
         var products = new List<ProductEntity> { older, newer };
 
         var result = CatalogTidier.Tidy(products, Now);
 
         Assert.Same(newer, Assert.Single(result.Removed));
+        Assert.Equal("/images/1/989.webp", older.ImageUrl); // the photo moves with the offers, the file stays where it is
         Assert.Same(older, Assert.Single(products));
         Assert.Equal(new[] { MasterZoo, PetHouse, Rost }, older.Offers.Select(o => o.StoreId).Order());
         Assert.All(older.Offers, o => Assert.Equal(4, o.ProductId));

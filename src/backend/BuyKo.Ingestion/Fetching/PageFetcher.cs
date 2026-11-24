@@ -16,12 +16,23 @@ public sealed record FetchedPage(Uri Url, HttpStatusCode StatusCode, string? Htm
     public bool IsNotFound => StatusCode == HttpStatusCode.NotFound;
 }
 
+/// <summary>Downloads files (product photos) with the same politeness as pages: throttle per host, retries, User-Agent.</summary>
+public interface IFileFetcher
+{
+    /// <summary>The file, or null for 404. Larger than <paramref name="maxBytes"/> → <see cref="InvalidDataException"/>.</summary>
+    Task<FetchedFile?> GetFileAsync(Uri url, TimeSpan minInterval, long maxBytes, CancellationToken ct);
+}
+
+/// <param name="ContentType">Media type from the response, e.g. "image/jpeg"; null when the server sent none.</param>
+public sealed record FetchedFile(Uri Url, string? ContentType, byte[] Content);
+
 /// <summary>
 /// HTTP GET with the request throttle and a few retries for temporary failures (5xx, 408, 429, network errors).
 /// Every attempt, retries included, waits its turn in <see cref="RequestThrottle"/>.
 /// 401/403 end with <see cref="AccessDeniedException"/>, 404 is returned as a page without HTML.
 /// </summary>
-internal sealed class PageFetcher(HttpClient http, RequestThrottle throttle, TimeProvider time, ILogger<PageFetcher> logger) : IPageFetcher
+internal sealed class PageFetcher(HttpClient http, RequestThrottle throttle, TimeProvider time, ILogger<PageFetcher> logger)
+    : IPageFetcher, IFileFetcher
 {
     /// <summary>Honest bot name: the store can see who we are.</summary>
     public const string UserAgent = "Mozilla/5.0 (compatible; BuyKoBot/0.1; student price-comparison project)";
@@ -30,7 +41,33 @@ internal sealed class PageFetcher(HttpClient http, RequestThrottle throttle, Tim
 
     private static readonly TimeSpan MaxRetryAfter = TimeSpan.FromMinutes(1);
 
-    public async Task<FetchedPage> GetAsync(Uri url, TimeSpan minInterval, CancellationToken ct)
+    public Task<FetchedPage> GetAsync(Uri url, TimeSpan minInterval, CancellationToken ct) =>
+        SendAsync(
+            url, minInterval,
+            async response => new FetchedPage(url, response.StatusCode, await response.Content.ReadAsStringAsync(ct)),
+            new FetchedPage(url, HttpStatusCode.NotFound, null),
+            ct);
+
+    public Task<FetchedFile?> GetFileAsync(Uri url, TimeSpan minInterval, long maxBytes, CancellationToken ct) =>
+        SendAsync<FetchedFile?>(
+            url, minInterval,
+            async response =>
+            {
+                if (response.Content.Headers.ContentLength > maxBytes)
+                {
+                    throw new InvalidDataException($"{url} is {response.Content.Headers.ContentLength} bytes, more than {maxBytes}.");
+                }
+
+                var content = await response.Content.ReadAsByteArrayAsync(ct);
+                return content.LongLength > maxBytes
+                    ? throw new InvalidDataException($"{url} is {content.LongLength} bytes, more than {maxBytes}.")
+                    : new FetchedFile(url, response.Content.Headers.ContentType?.MediaType, content);
+            },
+            null,
+            ct);
+
+    private async Task<T> SendAsync<T>(
+        Uri url, TimeSpan minInterval, Func<HttpResponseMessage, Task<T>> read, T notFound, CancellationToken ct)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -57,7 +94,7 @@ internal sealed class PageFetcher(HttpClient http, RequestThrottle throttle, Tim
             {
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
-                    return new FetchedPage(url, response.StatusCode, null);
+                    return notFound;
                 }
 
                 if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
@@ -69,7 +106,7 @@ internal sealed class PageFetcher(HttpClient http, RequestThrottle throttle, Tim
                 if (!IsTransient(response.StatusCode) || attempt == MaxAttempts)
                 {
                     response.EnsureSuccessStatusCode();
-                    return new FetchedPage(url, response.StatusCode, await response.Content.ReadAsStringAsync(ct));
+                    return await read(response);
                 }
 
                 retryDelay = RetryAfter(response) ?? Backoff(attempt);

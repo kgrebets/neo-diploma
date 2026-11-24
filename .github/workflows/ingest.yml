@@ -23,6 +23,14 @@ on:
         description: No crawling, only matching and catalog tidying
         type: boolean
         default: false
+      images_only:
+        description: Only product photos (no crawling, no matching)
+        type: boolean
+        default: false
+      images_max:
+        description: Products to give a photo to in this run (empty — 300)
+        type: string
+        default: ''
   schedule:
     # GitHub schedules are in UTC: 17:27 UTC is 19:27 in Kyiv in winter (EET) and 20:27 in summer (EEST).
     # Not on the hour: GitHub delays or drops scheduled runs at :00, when its queue is busiest.
@@ -54,16 +62,23 @@ jobs:
         env:
           DOTNET_ENVIRONMENT: Production
           ConnectionStrings__BuyKo: ${{ secrets.BUYKO_CONNECTION_STRING }}
+          # Product photos go to the site over FTP; without these the worker skips the photo step.
+          Ingestion__Images__FtpUsername: ${{ secrets.SMARTHOST_FTP_USERNAME }}
+          Ingestion__Images__FtpPassword: ${{ secrets.SMARTHOST_FTP_PASSWORD }}
           # Empty on the nightly run: every store, whole catalog.
           STORE: ${{ inputs.store }}
           MAX_PAGES: ${{ inputs.max_pages }}
           DRY_RUN: ${{ inputs.dry_run }}
           MATCH_ONLY: ${{ inputs.match_only }}
+          IMAGES_ONLY: ${{ inputs.images_only }}
+          IMAGES_MAX: ${{ inputs.images_max }}
         run: |
           set -o pipefail
           store="${STORE:-all}"; [ "$store" = all ] && store=""
+          images_max=(); [ -n "$IMAGES_MAX" ] && images_max=(--images-max "$IMAGES_MAX")
           dotnet run --project src/backend/BuyKo.Ingestion.Worker -c Release --no-build --no-launch-profile -- \
             "--store=$store" --max-pages "${MAX_PAGES:-0}" --dry-run "${DRY_RUN:-false}" --match-only "${MATCH_ONLY:-false}" \
+            --images-only "${IMAGES_ONLY:-false}" "${images_max[@]}" \
             | tee worker.log
 
       - name: Summary
@@ -72,6 +87,6 @@ jobs:
           {
             echo "### Ingest: ${{ github.event_name }}"
             echo '```'
-            grep -E 'записано|Каталог прочитано|Прочитано не весь|Зіставлення|Каталог:|не пускає|доступ заборонено|fail:' worker.log || echo 'no summary lines'
+            grep -E 'записано|Каталог прочитано|Прочитано не весь|Зіставлення|Каталог:|Фото|не пускає|доступ заборонено|fail:' worker.log || echo 'no summary lines'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

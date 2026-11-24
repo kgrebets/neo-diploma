@@ -121,7 +121,7 @@ internal static class OfferMatcher
             CategoryId = offer.CategoryId,
             PackSizeValue = pack.Value,
             PackSizeUnit = pack.Unit,
-            ImageUrl = offer.ImageUrl,
+            // No ImageUrl: a product's photo is our own copy on the site (Images.ProductImageRunner), never a store link.
             LineKey = lineKey,
             CreatedAt = now,
             UpdatedAt = now,

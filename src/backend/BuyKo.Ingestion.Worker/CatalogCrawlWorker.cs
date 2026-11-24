@@ -3,6 +3,7 @@ using BuyKo.Data.Entities;
 using BuyKo.Ingestion.Configuration;
 using BuyKo.Ingestion.Crawling;
 using BuyKo.Ingestion.Fetching;
+using BuyKo.Ingestion.Images;
 using BuyKo.Ingestion.Importing;
 using BuyKo.Ingestion.Matching;
 using BuyKo.Ingestion.Output;
@@ -12,7 +13,8 @@ namespace BuyKo.Ingestion.Worker;
 
 /// <summary>
 /// One run, then exit: for every store crawls its catalogs, writes the offers to the database (<see cref="StoreImporter"/>)
-/// and prints them; then matches the new offers to products (<see cref="OfferMatchingRunner"/>).
+/// and prints them; then matches the new offers to products (<see cref="OfferMatchingRunner"/>) and gives a photo to
+/// products that have none (<see cref="ProductImageRunner"/>).
 /// With <c>Ingestion:DryRun</c> it only crawls and prints. Exit code 0 on success, also when a store refused access
 /// (a warning: that is the store's answer); 1 on an error (the worker or an import failed); 2 when there is nothing to crawl.
 /// </summary>
@@ -20,6 +22,7 @@ internal sealed class CatalogCrawlWorker(
     CatalogCrawler crawler,
     IServiceScopeFactory scopes,
     IOptions<IngestionOptions> options,
+    IOptions<ProductImageOptions> imageOptions,
     IHostApplicationLifetime lifetime,
     ILogger<CatalogCrawlWorker> logger) : BackgroundService
 {
@@ -28,9 +31,12 @@ internal sealed class CatalogCrawlWorker(
         try
         {
             var settings = options.Value;
-            if (settings.MatchOnly)
+            var allStores = StoreConfigLoader.LoadDirectory(StoresDirectory(settings));
+            if (settings.MatchOnly || settings.ImagesOnly)
             {
-                Console.WriteLine("Лише зіставлення (Ingestion:MatchOnly): магазини не обходимо.");
+                Console.WriteLine(settings.ImagesOnly
+                    ? "Лише фото товарів (Ingestion:ImagesOnly): магазини не обходимо, не зіставляємо."
+                    : "Лише зіставлення (Ingestion:MatchOnly): магазини не обходимо.");
                 if (DatabaseSetupError() is { } setupError)
                 {
                     logger.LogError("{Error}", setupError);
@@ -38,11 +44,16 @@ internal sealed class CatalogCrawlWorker(
                     return;
                 }
 
-                await MatchAsync(stoppingToken);
+                if (!settings.ImagesOnly)
+                {
+                    await MatchAsync(stoppingToken);
+                }
+
+                await ImagesAsync(allStores, settings, force: settings.ImagesOnly, stoppingToken);
                 return;
             }
 
-            var (stores, skipped) = StoreSelection.Select(StoreConfigLoader.LoadDirectory(StoresDirectory(settings)), settings.Store);
+            var (stores, skipped) = StoreSelection.Select(allStores, settings.Store);
             foreach (var store in skipped)
             {
                 Console.WriteLine($"{store.Name}: вимкнено в stores/{store.Id}.json (\"enabled\": false), пропускаю. Явний запуск: --store {store.Id}");
@@ -105,6 +116,7 @@ internal sealed class CatalogCrawlWorker(
             if (!settings.DryRun)
             {
                 await MatchAsync(stoppingToken);
+                await ImagesAsync(allStores, settings, force: false, stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -198,6 +210,42 @@ internal sealed class CatalogCrawlWorker(
             $"Зіставлення: чекало {result.Pending} пропозицій; додано до наявних товарів {result.Matched}, " +
             $"нових товарів {result.NewProducts.Count}; чекають далі: без фасування {result.NoPackSize}, без бренду {result.NoBrand}.");
         Console.WriteLine($"Каталог: злито дублікатів {run.Merged}, оновлено назв {run.Renamed}.");
+    }
+
+    /// <summary>
+    /// Photos for products that have none, from the whole catalog. A failure here is a warning, not a failed run:
+    /// prices are already saved, and the next run tries the photos again.
+    /// </summary>
+    /// <param name="force">Run even when <c>Ingestion:Images:Enabled</c> is off (an explicit --images-only).</param>
+    private async Task ImagesAsync(IReadOnlyList<StoreConfig> stores, IngestionOptions settings, bool force, CancellationToken ct)
+    {
+        var images = imageOptions.Value;
+        if (!images.Enabled && !force)
+        {
+            return;
+        }
+
+        Console.WriteLine();
+        if (!images.HasFtp)
+        {
+            Console.WriteLine("Фото товарів пропущено: немає налаштувань FTP (Ingestion:Images:FtpHost, FtpUsername, FtpPassword).");
+            return;
+        }
+
+        try
+        {
+            var stopwatch = Stopwatch.StartNew();
+            await using var scope = scopes.CreateAsyncScope();
+            var result = await scope.ServiceProvider.GetRequiredService<ProductImageRunner>().RunAsync(stores, settings.ImagesMax, ct);
+            Console.WriteLine(
+                $"Фото: товарів без фото, для яких є джерело, взято {result.Candidates}; завантажено {result.Saved}, " +
+                $"не вдалося {result.Failed} (спробуємо наступного разу) за {stopwatch.Elapsed:mm\\:ss}.");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Product photos failed.");
+            Warn($"Фото товарів не оновлено: {ex.Message}");
+        }
     }
 
     private async Task CrawlCatalogAsync(StoreConfig store, CatalogConfig catalog, int maxPages, CancellationToken ct)

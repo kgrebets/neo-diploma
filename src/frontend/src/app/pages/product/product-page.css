@@ -42,9 +42,12 @@
   border-radius: 28px;
 }
 
+/* A photo of any shape sits in the middle of a square, whole: never stretched or cropped. */
 .gallery img {
   max-width: 80%;
   height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
 }
 
 .info {

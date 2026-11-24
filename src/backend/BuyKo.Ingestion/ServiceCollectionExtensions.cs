@@ -2,6 +2,7 @@ using System.Net;
 using BuyKo.Data;
 using BuyKo.Ingestion.Crawling;
 using BuyKo.Ingestion.Fetching;
+using BuyKo.Ingestion.Images;
 using BuyKo.Ingestion.Importing;
 using BuyKo.Ingestion.Matching;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,11 +34,16 @@ public static class ServiceCollectionExtensions
                 PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             });
 
+        services.AddTransient<IFileFetcher>(provider => (PageFetcher)provider.GetRequiredService<IPageFetcher>());
         services.AddTransient<CatalogCrawler>();
 
         services.AddBuyKoData();
         services.AddScoped<StoreImporter>();
         services.AddScoped<OfferMatchingRunner>();
+
+        services.AddOptions<ProductImageOptions>().BindConfiguration(ProductImageOptions.SectionName);
+        services.AddScoped<IImageStore, FtpImageStore>();
+        services.AddScoped<ProductImageRunner>();
         return services;
     }
 }

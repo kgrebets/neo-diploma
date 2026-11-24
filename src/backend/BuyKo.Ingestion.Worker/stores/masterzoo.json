@@ -42,6 +42,9 @@
       "id": "id",
       "name": "name",
       "url": "link",
+      // Photos of this pack size, first is the main one: "https://assets.masterzoo.ua/product-variant/images/…jpg".
+      // assets.masterzoo.ua is a file storage without robots.txt (403 for it); the photos are public, linked from the page.
+      "image": "images[0]",
       "packSize": "variantAttributes[?attribute_slug=packing].value",
       "price": "price",
       "oldPrice": "old_price",

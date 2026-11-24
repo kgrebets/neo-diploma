@@ -6,6 +6,7 @@ import { ProductListItem } from '../../../core/models/api.models';
 import { ToastService } from '../../../core/toast/toast-service';
 import { QuantityStepper } from '../../../shared/cart/quantity-stepper';
 import { pluralUk } from '../../../shared/format/plural';
+import { isProductPhoto } from '../../../shared/format/product-photo';
 import { UahPipe } from '../../../shared/format/uah.pipe';
 
 /** Product card: "від 598 ₴ · у 3 магазинах", link to the product page, add-to-cart control. */
@@ -24,6 +25,9 @@ export class ProductCard {
   readonly priority = input(false);
 
   protected readonly inCart = computed(() => this.cart.quantityOf(this.product().id));
+
+  /** Store photos are shot on white: a white box lets them blend in; the category placeholder keeps the grey tile. */
+  protected readonly photo = computed(() => isProductPhoto(this.product().imageUrl));
 
   private readonly toast = inject(ToastService);
 
