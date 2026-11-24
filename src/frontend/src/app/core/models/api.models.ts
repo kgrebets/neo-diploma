@@ -235,3 +235,20 @@ export interface ProductListParams {
   page?: number;
   limit?: number;
 }
+
+/** SavedCartDto: GET/POST /api/v1/saved-carts. No name (the UI shows `createdAt`) and no prices. */
+export interface SavedCart {
+  id: number;
+  /** ISO 8601, UTC. */
+  createdAt: string;
+  /** By product name; products removed from the catalog are gone. */
+  items: SavedCartItem[];
+}
+
+export interface SavedCartItem {
+  productId: number;
+  name: string;
+  /** Product photo, or the category picture while there is none. */
+  imageUrl: string;
+  quantity: number;
+}

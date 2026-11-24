@@ -143,7 +143,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     private static void Truncate(BuyKoDbContext db) =>
         db.Database.ExecuteSqlRaw(
-            "TRUNCATE cart_items, offers, sync_runs, products, brands, stores, users, categories RESTART IDENTITY CASCADE");
+            "TRUNCATE saved_cart_items, saved_carts, cart_items, offers, sync_runs, products, brands, stores, users, categories RESTART IDENTITY CASCADE");
 
     /// <summary>Rows inserted with explicit ids do not move the identity; the code under test may insert more.</summary>
     private static void ResetIdentities(BuyKoDbContext db)

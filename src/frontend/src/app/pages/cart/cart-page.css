@@ -33,6 +33,18 @@
   color: var(--bk-color-text-subtle);
 }
 
+.head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.head__save:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
 .head__clear,
 .unavailable__remove {
   height: 44px;

@@ -16,6 +16,5 @@ public sealed class OptimizeController(IOptimizationService optimizationService)
     [HttpPost]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<ActionResult<CartOptimizationDto>> Optimize(OptimizeRequest request, CancellationToken ct) =>
-        Ok(await optimizationService.OptimizeAsync(
-            request.Items.Select(i => new CartLine(i.ProductId, i.Quantity)).ToList(), ct));
+        Ok(await optimizationService.OptimizeAsync(request.ToLines(), ct));
 }

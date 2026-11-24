@@ -158,9 +158,9 @@ OfferMatchingRunner → OfferMatcher: нові offers → наявні products 
   (`Ingestion:Images:FtpUsername`/`FtpPassword` у user secrets або змінних середовища) крок пропускається з повідомленням;
   помилка кроку — попередження, ціни вже збережено. Під час злиття дублікатів товар, що лишається, забирає фото злитого.
   Фото й сторінки каталогу одного хоста стоять в одній черзі з паузою магазину (`requestDelayMs`). Хост, що відповів 403 (перевірка Cloudflare), до кінця прогону більше не питаємо, фото беремо з інших магазинів, а
-  його товари не займають місця в ліміті прогону. Так `assets.masterzoo.ua` відповідає машинам GitHub Actions (IP дата-центру),
-  а з домашнього IP віддає фото: фото MasterZoo завантажує локальний прогін
-  (`dotnet run --project src/backend/BuyKo.Ingestion.Worker -- --images-only true --images-max 5000`). Захист не обходимо.
+  його товари не займають місця в ліміті прогону. Так `assets.masterzoo.ua` відповідає і машинам GitHub Actions, і домашній
+  мережі (повний локальний прогін 2026-11-24): фото беремо з Zoolandia й РОСТ, а товари, які є лише в MasterZoo й PetHouse,
+  лишаються із заглушкою категорії. Захист не обходимо.
 - Запуск:
   - Visual Studio: відкрити `BuyKo.Worker.slnx` (лише воркер, `BuyKo.Ingestion` і `BuyKo.Data`) і натиснути F5.
     Воркер там стартовий проєкт. Профілі: «Worker (appsettings.json)» і «Worker: whole catalog».

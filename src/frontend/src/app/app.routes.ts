@@ -18,5 +18,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/cart/cart-page').then((m) => m.CartPage),
     title: 'Кошик — BuyKo',
   },
+  {
+    path: 'saved-carts',
+    loadComponent: () => import('./pages/saved-carts/saved-carts-page').then((m) => m.SavedCartsPage),
+    title: 'Збережені кошики — BuyKo',
+  },
   { path: '**', redirectTo: '' },
 ];

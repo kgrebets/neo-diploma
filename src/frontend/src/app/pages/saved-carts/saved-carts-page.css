@@ -1,0 +1,64 @@
+:host {
+  display: block;
+}
+
+.page {
+  max-width: 880px;
+  padding-block: 28px 96px;
+}
+
+.title {
+  margin: 0 0 24px;
+  font: 700 34px var(--bk-font-display);
+  letter-spacing: -0.03em;
+}
+
+.lead {
+  margin: 0 0 20px;
+  font-size: 16px;
+  color: var(--bk-color-text-subtle);
+}
+
+.list,
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.loading__card {
+  height: 220px;
+  border-radius: 24px;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 32px;
+  border: 1px solid var(--bk-color-border-soft);
+  border-radius: 24px;
+  background: var(--bk-color-surface);
+}
+
+.message__title {
+  margin: 0;
+  font: 600 22px var(--bk-font-display);
+}
+
+.message p {
+  margin: 0;
+  font-size: 16px;
+  color: var(--bk-color-text-subtle);
+}
+
+@media (max-width: 480px) {
+  .title {
+    font-size: 28px;
+  }
+
+  .message {
+    padding: 24px;
+  }
+}

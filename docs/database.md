@@ -3,7 +3,7 @@
 СУБД — PostgreSQL. Цей документ — джерело правди для БД, як `docs/api.md` для API:
 зміна схеми починається тут, потім EF Core-сутності й міграції в `BuyKo.Data`.
 
-Статус: ✅ схема — міграція `InitialSchema` (`BuyKo.Data/Database/Migrations`). База — PostgreSQL на Neon
+Статус: ✅ схема — міграції `InitialSchema` і `SavedCarts` (`BuyKo.Data/Database/Migrations`). База — PostgreSQL хостингу SmarterASP
 (одна для розробки й продакшену), рядок підключення — user secrets, застосування — `dotnet ef database update`
 (README → «База даних»). API читає з неї, воркер пише в `offers`/`sync_runs` і зіставляє пропозиції з `products`.
 
@@ -32,6 +32,8 @@ stores 1─* offers           (offers.product_id — null, доки не зіс�
    │ 1
    └─* sync_runs
 users 1─* cart_items *─1 products
+  │ 1
+  └─* saved_carts 1─* saved_cart_items *─1 products
 ```
 
 ## Таблиці
@@ -163,6 +165,26 @@ users 1─* cart_items *─1 products
 
 PK (`user_id`, `product_id`). Цін у кошику немає: їх рахує сервер у момент запиту.
 
+### `saved_carts` — збережені кошики
+
+| Колонка | Тип | Опис |
+|---|---|---|
+| id | int, PK | |
+| user_id | int, FK → users, on delete cascade | Власник |
+| created_at | timestamptz | Момент збереження; інтерфейс показує його як назву кошика |
+
+Індекс (`user_id`, `created_at`). Не більше 50 кошиків на користувача (перевіряє сервісний шар).
+
+### `saved_cart_items` — товари збереженого кошика
+
+| Колонка | Тип | Опис |
+|---|---|---|
+| saved_cart_id | int, FK → saved_carts, on delete cascade | Частина PK |
+| product_id | int, FK → products, on delete cascade | Частина PK. Товар, злитий із дублікатом, зникає з кошика |
+| quantity | int, check 1–99 | Кількість |
+
+PK (`saved_cart_id`, `product_id`). Цін немає: їх рахує сервер, коли кошик додають до поточного.
+
 ## Пізніше (зараз не створюємо)
 
 | Таблиця | Колонки | Навіщо |
@@ -180,7 +202,7 @@ PK (`user_id`, `product_id`). Цін у кошику немає: їх рахує
 | `stores` | Воркер (`StoreImporter`): за `code` = id конфігу `stores/<id>.json`, назва й сайт — з конфігу |
 | `offers`, `sync_runs`, `stores.last_sync_at` | Воркер (`StoreImporter`): upsert за (`store_id`, `external_id`) з `ScrapedOffer`: `external_id` = `VariantId ?? ProductId ?? Url`, `external_product_id` = `ProductId` |
 | `brands`, `products`, `offers.product_id` і `match_*` | Воркер після всіх магазинів: автоматичне зіставлення (`OfferMatcher`) і приведення каталогу до правил — злиття дублікатів, назви, `line_key` (`CatalogTidier`); опис — `docs/architecture.md` → «Збір даних». Ручна перевірка `/admin/matches` — пізніше |
-| `users`, `cart_items` | API |
+| `users`, `cart_items`, `saved_carts`, `saved_cart_items` | API |
 
 Демо-каталог (`Seeding/SeedData.cs`: магазини A–C, 26 товарів, демо-акаунт) у робочу базу не потрапляє:
 його використовують тести (`<база>_api_tests`).
@@ -194,6 +216,7 @@ PK (`user_id`, `product_id`). Цін у кошику немає: їх рахує
 | `products` | `ProductEntity`, `ProductAttribute` (jsonb) | `CatalogConfigurations.cs` |
 | `stores`, `offers`, `sync_runs` | `StoreEntity`, `OfferEntity` + `MatchStatus`, `SyncRunEntity` + `SyncRunStatus` | `StoreConfigurations.cs` |
 | `users`, `cart_items` | `UserEntity` + `UserRole`, `CartItemEntity` | `UserConfigurations.cs` |
+| `saved_carts`, `saved_cart_items` | `SavedCartEntity`, `SavedCartItemEntity` | `SavedCartConfigurations.cs` |
 
 Перелічення (`PackUnit`, `MatchStatus`, `SyncRunStatus`, `UserRole`) зберігаються як назва в нижньому регістрі
 (`LowercaseEnumConverter`), допустимі значення перевіряє check-обмеження.

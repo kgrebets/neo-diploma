@@ -1,0 +1,52 @@
+<div class="page bk-container">
+  <h1 class="title">Збережені кошики</h1>
+
+  @if (!auth.ready()) {
+    <div class="loading" aria-busy="true" aria-label="Завантажуємо збережені кошики">
+      <div class="loading__card bk-skeleton"></div>
+    </div>
+  } @else if (!auth.user()) {
+    <div class="message">
+      <h2 class="message__title">Увійдіть, щоб бачити збережені кошики</h2>
+      <p>
+        Збережені кошики зберігаються у вашому обліковому записі й доступні з будь-якого пристрою.
+      </p>
+      <button type="button" class="bk-btn-primary" (click)="signIn()">Увійти</button>
+    </div>
+  } @else if (savedCarts.hasValue()) {
+    @if (savedCarts.value().length === 0) {
+      <div class="message">
+        <h2 class="message__title">Збережених кошиків поки немає</h2>
+        <p>Зберіть кошик і натисніть «Зберегти кошик» — він з'явиться тут.</p>
+        <a class="bk-btn-primary" routerLink="/cart">До кошика</a>
+      </div>
+    } @else {
+      <p class="lead">
+        Ціни не зберігаються: «Додати в кошик» додає товари до поточного кошика, і там ви побачите
+        сьогоднішні ціни.
+      </p>
+      <div class="list">
+        @for (saved of savedCarts.value(); track saved.id) {
+          <app-saved-cart-card
+            [cart]="saved"
+            [deleting]="deletingId() === saved.id"
+            (addToCart)="addToCart($event)"
+            (remove)="remove($event)"
+          />
+        }
+      </div>
+    }
+  } @else if (savedCarts.error()) {
+    <div class="message" role="alert">
+      <p>Не вдалося завантажити збережені кошики.</p>
+      <button type="button" class="bk-btn-ghost" (click)="savedCarts.reload()">
+        Спробувати ще
+      </button>
+    </div>
+  } @else {
+    <div class="loading" aria-busy="true" aria-label="Завантажуємо збережені кошики">
+      <div class="loading__card bk-skeleton"></div>
+      <div class="loading__card bk-skeleton"></div>
+    </div>
+  }
+</div>

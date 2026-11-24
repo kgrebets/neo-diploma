@@ -1,0 +1,143 @@
+:host {
+  display: block;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid var(--bk-color-border-soft);
+  border-radius: 24px;
+  background: var(--bk-color-surface);
+}
+
+.card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.card__title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font: 600 19px var(--bk-font-display);
+  letter-spacing: -0.02em;
+}
+
+.card__kicker {
+  font: 700 13px var(--bk-font-body);
+  letter-spacing: 0;
+  color: var(--bk-color-text-subtle);
+}
+
+.card__count {
+  font-weight: 700;
+  color: var(--bk-color-text-subtle);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.item__thumb {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--bk-color-surface-muted);
+}
+
+.item__thumb img {
+  object-fit: contain;
+}
+
+/* Store photos are shot on white. */
+.item__thumb--photo {
+  border: 1px solid var(--bk-color-border-soft);
+  background: var(--bk-color-surface);
+}
+
+.item__name {
+  flex: 1;
+  min-width: 0;
+  color: var(--bk-color-text);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.item__name:hover {
+  color: var(--bk-color-primary);
+}
+
+.item__qty {
+  flex-shrink: 0;
+  font-weight: 800;
+  color: var(--bk-color-text-secondary);
+}
+
+.card__note,
+.card__confirm {
+  margin: 0;
+  color: var(--bk-color-text-subtle);
+}
+
+.card__confirm {
+  flex-basis: 100%;
+  font-weight: 700;
+  color: var(--bk-color-text);
+}
+
+.card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.card__delete,
+.card__danger {
+  height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--bk-radius-pill);
+  background: transparent;
+  color: var(--bk-color-text-subtle);
+  font: 700 15px var(--bk-font-body);
+  cursor: pointer;
+}
+
+.card__delete:hover {
+  background: #fce9e6;
+  color: var(--bk-color-danger);
+}
+
+.card__danger {
+  background: var(--bk-color-danger);
+  color: #fff;
+}
+
+.card__danger:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}

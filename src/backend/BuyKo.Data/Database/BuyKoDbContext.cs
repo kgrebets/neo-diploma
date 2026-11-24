@@ -25,6 +25,8 @@ internal sealed class BuyKoDbContext(DbContextOptions<BuyKoDbContext> options) :
 
     public DbSet<CartItemEntity> CartItems => Set<CartItemEntity>();
 
+    public DbSet<SavedCartEntity> SavedCarts => Set<SavedCartEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension("pg_trgm");

@@ -242,9 +242,10 @@ internal sealed class CatalogCrawlWorker(
                 $"не вдалося {result.Failed} (спробуємо наступного разу) за {stopwatch.Elapsed:mm\\:ss}.");
             foreach (var blocked in result.Blocked)
             {
-                // Not a failure of the run: e.g. Cloudflare challenges GitHub's data-centre IPs but lets home ones through.
-                Warn($"Фото з {blocked} не завантажено: магазин не віддає фото боту з цієї мережі. Їх можна завантажити " +
-                    "локальним прогоном: dotnet run --project src/backend/BuyKo.Ingestion.Worker -- --images-only true");
+                // Not a failure of the run: the store's bot protection (MasterZoo: Cloudflare) refuses our crawler,
+                // from GitHub's data centres and from a home network alike. We don't get around it.
+                Warn($"Фото з {blocked} не завантажено: магазин не віддає фото боту (захист від ботів). " +
+                    "Товари, які є лише в цьому магазині й PetHouse, лишаються із заглушкою категорії.");
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

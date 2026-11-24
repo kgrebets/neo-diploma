@@ -1,4 +1,4 @@
-<dialog #dialog class="dialog" aria-labelledby="auth-dialog-title" (click)="onDialogClick($event)">
+<dialog #dialog class="dialog" aria-labelledby="auth-dialog-title" (click)="onDialogClick($event)" (close)="onClosed()">
   <div class="panel">
     <button type="button" class="panel__close" aria-label="Закрити" (click)="close()">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">

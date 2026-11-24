@@ -11,9 +11,12 @@ export const CART_STORAGE_KEY = 'buyko.cart.v1';
 export const CART_STRATEGY_STORAGE_KEY = 'buyko.cart.strategy';
 export const MAX_CART_QUANTITY = 99;
 
+/** Different products in one cart: the API optimizes and saves up to 50 (docs/api.md). */
+export const MAX_CART_LINES = 50;
+
 /**
  * Guest cart kept in localStorage (docs/architecture.md), plus the purchase plan the user picked.
- * A server-side cart for signed-in users comes later (docs/roadmap.md, M4).
+ * Signed-in users can also keep snapshots of it on the server (SavedCartsApi).
  */
 @Service()
 export class CartStore {
@@ -61,6 +64,27 @@ export class CartStore {
     const previous = this.items();
     this.save([]);
     return previous;
+  }
+
+  /**
+   * Adds other lines to the cart (e.g. a saved cart): quantities of the same product add up, up to the maximum.
+   * New products beyond {@link MAX_CART_LINES} are not added; returns how many were left out.
+   */
+  merge(items: readonly CartItem[]): number {
+    const merged = this.items().map((item) => ({ ...item }));
+    let leftOut = 0;
+    for (const { productId, quantity } of items) {
+      const existing = merged.find((item) => item.productId === productId);
+      if (existing) {
+        existing.quantity = Math.min(existing.quantity + quantity, MAX_CART_QUANTITY);
+      } else if (merged.length < MAX_CART_LINES) {
+        merged.push({ productId, quantity: Math.min(quantity, MAX_CART_QUANTITY) });
+      } else {
+        leftOut++;
+      }
+    }
+    this.save(merged);
+    return leftOut;
   }
 
   /** Replaces the whole cart, e.g. to undo clearing it. */

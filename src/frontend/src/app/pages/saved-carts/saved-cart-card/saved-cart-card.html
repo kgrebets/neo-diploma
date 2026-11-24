@@ -1,0 +1,49 @@
+<article class="card" [attr.aria-labelledby]="titleId()">
+  <header class="card__head">
+    <h2 class="card__title" [id]="titleId()">
+      <span class="card__kicker">Кошик від</span>
+      <time [attr.datetime]="cart().createdAt">{{ title() }}</time>
+    </h2>
+    <span class="card__count">{{ countLabel() }}</span>
+  </header>
+
+  @if (cart().items.length > 0) {
+    <ul class="items">
+      @for (item of cart().items; track item.productId) {
+        <li class="item">
+          <span class="item__thumb" [class.item__thumb--photo]="isPhoto(item.imageUrl)">
+            <img [ngSrc]="item.imageUrl" width="44" height="44" alt="" />
+          </span>
+          <a class="item__name" [routerLink]="['/product', item.productId]">{{ item.name }}</a>
+          <span class="item__qty" [attr.aria-label]="'Кількість: ' + item.quantity"
+            >× {{ item.quantity }}</span
+          >
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="card__note">Товарів із цього кошика більше немає в каталозі.</p>
+  }
+
+  <div class="card__actions">
+    @if (confirming()) {
+      <span class="card__confirm" role="status">Видалити цей кошик назавжди?</span>
+      <button
+        type="button"
+        class="card__danger"
+        [disabled]="deleting()"
+        (click)="remove.emit(cart())"
+      >
+        Так, видалити
+      </button>
+      <button type="button" class="bk-btn-ghost" (click)="confirming.set(false)">Ні</button>
+    } @else {
+      @if (cart().items.length > 0) {
+        <button type="button" class="bk-btn-primary" (click)="addToCart.emit(cart())">
+          Додати в кошик
+        </button>
+      }
+      <button type="button" class="card__delete" (click)="confirming.set(true)">Видалити</button>
+    }
+  </div>
+</article>

@@ -405,6 +405,58 @@ namespace BuyKo.Data.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BuyKo.Data.Entities.SavedCartEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_saved_carts");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_saved_carts_user_id_created_at");
+
+                    b.ToTable("saved_carts", (string)null);
+                });
+
+            modelBuilder.Entity("BuyKo.Data.Entities.SavedCartItemEntity", b =>
+                {
+                    b.Property<int>("SavedCartId")
+                        .HasColumnType("integer")
+                        .HasColumnName("saved_cart_id");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.HasKey("SavedCartId", "ProductId")
+                        .HasName("pk_saved_cart_items");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_saved_cart_items_product_id");
+
+                    b.ToTable("saved_cart_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_saved_cart_items_quantity", "quantity BETWEEN 1 AND 99");
+                        });
+                });
+
             modelBuilder.Entity("BuyKo.Data.Entities.StoreEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -614,6 +666,35 @@ namespace BuyKo.Data.Database.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("BuyKo.Data.Entities.SavedCartEntity", b =>
+                {
+                    b.HasOne("BuyKo.Data.Entities.UserEntity", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_saved_carts_users_user_id");
+                });
+
+            modelBuilder.Entity("BuyKo.Data.Entities.SavedCartItemEntity", b =>
+                {
+                    b.HasOne("BuyKo.Data.Entities.ProductEntity", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_saved_cart_items_products_product_id");
+
+                    b.HasOne("BuyKo.Data.Entities.SavedCartEntity", null)
+                        .WithMany("Items")
+                        .HasForeignKey("SavedCartId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_saved_cart_items_saved_carts_saved_cart_id");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("BuyKo.Data.Entities.SyncRunEntity", b =>
                 {
                     b.HasOne("BuyKo.Data.Entities.StoreEntity", null)
@@ -627,6 +708,11 @@ namespace BuyKo.Data.Database.Migrations
             modelBuilder.Entity("BuyKo.Data.Entities.ProductEntity", b =>
                 {
                     b.Navigation("Offers");
+                });
+
+            modelBuilder.Entity("BuyKo.Data.Entities.SavedCartEntity", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

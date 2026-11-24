@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStoreDbService, StoreDbService>();
         services.AddScoped<IProductDbService, ProductDbService>();
         services.AddScoped<IUserDbService, UserDbService>();
+        services.AddScoped<ISavedCartDbService, SavedCartDbService>();
         services.AddScoped<IOfferImportDbService, OfferImportDbService>();
         services.AddScoped<IMatchingDbService, MatchingDbService>();
         services.AddScoped<IProductImageDbService, ProductImageDbService>();

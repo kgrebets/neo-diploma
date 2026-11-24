@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { CART_STORAGE_KEY, CartStore, MAX_CART_QUANTITY } from './cart-store';
+import { CART_STORAGE_KEY, CartStore, MAX_CART_LINES, MAX_CART_QUANTITY } from './cart-store';
 
 describe('CartStore', () => {
   beforeEach(() => localStorage.clear());
@@ -55,6 +55,30 @@ describe('CartStore', () => {
       { productId: 1, quantity: 2 },
       { productId: 3, quantity: 1 },
     ]);
+  });
+
+  it('merges a saved cart: quantities add up, capped, new lines up to the limit', () => {
+    const cart = createStore();
+    cart.add(1, 2);
+    cart.add(2, 98);
+
+    const leftOut = cart.merge([
+      { productId: 1, quantity: 3 },
+      { productId: 2, quantity: 5 },
+      { productId: 7, quantity: 1 },
+    ]);
+
+    expect(leftOut).toBe(0);
+    expect(cart.lines()).toEqual([
+      { productId: 1, quantity: 5 },
+      { productId: 2, quantity: MAX_CART_QUANTITY },
+      { productId: 7, quantity: 1 },
+    ]);
+    expect(JSON.parse(localStorage.getItem(CART_STORAGE_KEY) ?? '[]')).toHaveLength(3);
+
+    const full = Array.from({ length: MAX_CART_LINES }, (_, i) => ({ productId: 100 + i, quantity: 1 }));
+    expect(cart.merge(full)).toBe(3);
+    expect(cart.count()).toBe(MAX_CART_LINES);
   });
 
   it('remembers the chosen purchase plan', () => {

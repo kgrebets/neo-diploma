@@ -2,8 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AuthDialogService } from '../../core/auth/auth-dialog-service';
 import { CART_STRATEGY_STORAGE_KEY, CartStore } from '../../core/cart/cart-store';
-import { CartOptimization } from '../../core/models/api.models';
+import { CartOptimization, SavedCart, User } from '../../core/models/api.models';
 import { ToastService } from '../../core/toast/toast-service';
 import { CartPage, RECALCULATE_DEBOUNCE_MS } from './cart-page';
 
@@ -67,6 +68,14 @@ describe('CartPage', () => {
   const optimizeRequest = (): TestRequest => http.expectOne((req) => req.url === '/api/v1/optimize');
   const groupNames = () => Array.from(root.querySelectorAll('.group__name')).map((el) => text(el));
 
+  /** The cart page asks who is signed in (GET /auth/me) to know whether «Зберегти кошик» needs a sign-in first. */
+  const answerSession = (user: User | null) =>
+    http
+      .match((req) => req.url === '/api/v1/auth/me')
+      .forEach((req) => (user ? req.flush(user) : req.flush(null, { status: 401, statusText: 'Unauthorized' })));
+  const saveButton = () => root.querySelector<HTMLButtonElement>('.head__save')!;
+  const saveRequests = () => http.match((req) => req.url === '/api/v1/saved-carts');
+
   function createPage(): void {
     fixture = TestBed.createComponent(CartPage);
     root = fixture.nativeElement;
@@ -97,6 +106,7 @@ describe('CartPage', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    answerSession(null);
     http.verify();
   });
 
@@ -214,5 +224,72 @@ describe('CartPage', () => {
     expect(toast?.text).toBe('Видалено: Royal Canin Indoor 27, 2 кг');
     toast?.action?.run();
     expect(cart.quantityOf(1)).toBe(1);
+  });
+
+  describe('«Зберегти кошик»', () => {
+    const USER: User = { id: 1, email: 'kostya@gmail.com', name: 'Костя' };
+    const SAVED: SavedCart = { id: 7, createdAt: '2026-11-24T18:45:12+00:00', items: [] };
+
+    it('asks a guest to sign in and saves nothing when the dialog is closed', async () => {
+      await openWithDemoCart();
+      answerSession(null);
+      const open = vi.spyOn(TestBed.inject(AuthDialogService), 'open').mockResolvedValue(false);
+
+      saveButton().click();
+      await fixture.whenStable();
+
+      expect(open).toHaveBeenCalledWith('login');
+      expect(saveRequests()).toEqual([]);
+    });
+
+    it('saves the cart right after the guest signs in', async () => {
+      await openWithDemoCart();
+      answerSession(null);
+      vi.spyOn(TestBed.inject(AuthDialogService), 'open').mockResolvedValue(true);
+
+      saveButton().click();
+      await fixture.whenStable();
+
+      const [request] = saveRequests();
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ items: cart.lines() });
+      request.flush(SAVED, { status: 201, statusText: 'Created' });
+    });
+
+    it('saves a signed-in user\'s cart at once and links to the saved carts', async () => {
+      await openWithDemoCart();
+      answerSession(USER);
+      const open = vi.spyOn(TestBed.inject(AuthDialogService), 'open');
+
+      saveButton().click();
+      await fixture.whenStable();
+      expect(text(saveButton())).toBe('Зберігаємо…');
+      saveRequests()[0].flush(SAVED, { status: 201, statusText: 'Created' });
+      await fixture.whenStable();
+
+      expect(open).not.toHaveBeenCalled();
+      const toast = TestBed.inject(ToastService).toast();
+      expect(toast?.text).toBe('Кошик збережено');
+      expect(toast?.link?.url).toBe('/saved-carts');
+      await fixture.whenStable();
+      expect(text(saveButton())).toBe('Зберегти кошик');
+    });
+
+    it('shows the server\'s reason when the cart is not saved', async () => {
+      await openWithDemoCart();
+      answerSession(USER);
+
+      saveButton().click();
+      await fixture.whenStable();
+      saveRequests()[0].flush(
+        { title: 'Можна зберегти до 50 кошиків. Видаліть старі, щоб зберегти новий', status: 409 },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).toast()?.text).toBe(
+        'Можна зберегти до 50 кошиків. Видаліть старі, щоб зберегти новий',
+      );
+    });
   });
 });

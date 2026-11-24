@@ -8,15 +8,9 @@
 
     <div class="header__actions">
       @if (auth.user(); as user) {
-        <button type="button" class="bk-btn-ghost header__user" [attr.aria-label]="'Профіль: ' + user.name" (click)="authDialog.open('profile')">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
-          </svg>
-          <span class="header__user-name">{{ user.name }}</span>
-        </button>
+        <app-user-menu [user]="user" />
       } @else {
-        <button type="button" class="bk-btn-ghost" (click)="authDialog.open('login')">
+        <button type="button" class="bk-btn-ghost" (click)="openLogin()">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="8" r="4" />
             <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
@@ -44,4 +38,4 @@
   </div>
 </header>
 
-<app-auth-dialog #authDialog />
+<app-auth-dialog />

@@ -2,6 +2,7 @@ using BuyKo.Services.Auth;
 using BuyKo.Services.Categories;
 using BuyKo.Services.Optimization;
 using BuyKo.Services.Products;
+using BuyKo.Services.SavedCarts;
 using BuyKo.Services.Search;
 using BuyKo.Services.Stores;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISearchService, SearchService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IOptimizationService, OptimizationService>();
+        services.AddScoped<ISavedCartService, SavedCartService>();
 
         return services;
     }

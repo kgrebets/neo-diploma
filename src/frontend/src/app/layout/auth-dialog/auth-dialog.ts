@@ -13,10 +13,12 @@ import {
   ValidationError,
 } from '@angular/forms/signals';
 import { errorMessage, problemOf } from '../../core/api/api-errors';
+import { AuthDialogHost, AuthDialogMode, AuthDialogService } from '../../core/auth/auth-dialog-service';
 import { AuthStore } from '../../core/auth/auth-store';
 import { LoginRequest, RegisterRequest } from '../../core/models/api.models';
 
-export type AuthDialogMode = 'login' | 'register' | 'profile';
+export type { AuthDialogMode };
+
 
 const EMPTY_LOGIN: LoginRequest = { email: '', password: '' };
 const EMPTY_REGISTER: RegisterRequest = { name: '', email: '', password: '' };
@@ -24,15 +26,16 @@ const EMPTY_REGISTER: RegisterRequest = { name: '', email: '', password: '' };
 /** Same rules as the API (BuyKo.Api/Contracts/AuthRequests.cs). */
 const PASSWORD_RULE = /^(?=.*\p{L})(?=.*\d).+$/u;
 
-/** Modal for sign-in, registration and the signed-in user's profile (native <dialog>). */
+/** Modal for sign-in, registration and the signed-in user's profile (native <dialog>). Open it via AuthDialogService. */
 @Component({
   selector: 'app-auth-dialog',
   imports: [FormField],
   templateUrl: './auth-dialog.html',
   styleUrl: './auth-dialog.css',
 })
-export class AuthDialog {
+export class AuthDialog implements AuthDialogHost {
   protected readonly auth = inject(AuthStore);
+  private readonly dialogService = inject(AuthDialogService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly mode = signal<AuthDialogMode>('login');
@@ -57,6 +60,10 @@ export class AuthDialog {
     pattern(f.password, PASSWORD_RULE, { message: 'Пароль має містити хоча б одну літеру й одну цифру' });
   });
 
+  constructor() {
+    this.dialogService.attach(this);
+  }
+
   open(mode: AuthDialogMode = 'login'): void {
     this.switchTo(mode);
     const dialog = this.dialog().nativeElement;
@@ -67,6 +74,11 @@ export class AuthDialog {
 
   close(): void {
     this.dialog().nativeElement.close();
+  }
+
+  /** The <dialog> closed (button, backdrop, Escape or after signing in). */
+  protected onClosed(): void {
+    this.dialogService.closed(this.auth.user() !== null);
   }
 
   protected switchTo(mode: AuthDialogMode): void {

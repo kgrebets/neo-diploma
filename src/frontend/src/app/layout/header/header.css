@@ -27,13 +27,6 @@
   flex-shrink: 0;
 }
 
-.header__user-name {
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .header__cart {
   position: relative;
   width: 48px;
