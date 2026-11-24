@@ -293,6 +293,8 @@ robots.txt просить `Crawl-delay: 2` (`requestDelayMs: 2000`) і забо�
   рядок `ConnectionStrings:BuyKoTests` у user secrets (якщо його немає — сервер з `ConnectionStrings:BuyKo`).
   Порт 6432 — PgBouncer: сесійні налаштування (`SET search_path …`) переходять до наступних клієнтів, тому застосунок
   і скрипти їх не змінюють. Дані перенесено з Neon 2026-11-24 (`pg_dump` → `psql`, кількість рядків звірено).
+- Тимчасові адреси `*.etempurl.com` хостинг закриває паролем (401 Basic на все), доки в основному акаунті не ввімкнено
+  двофакторну автентифікацію; з правами на файли це не пов'язано.
 - Хостингом можна керувати з Claude Code через MCP SmarterASP (`https://mcp.site4now.net/mcp`, ключ — у змінній
   середовища `SMARTERASP_API_KEY`, не в репозиторії).
 

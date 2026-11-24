@@ -99,15 +99,6 @@ jobs:
             -retryAttempts:3 -retryInterval:5000
           if ($LASTEXITCODE -ne 0) { throw "msdeploy failed with exit code $LASTEXITCODE" }
 
-          # Read access to the site folder for the application pool identity (what Visual Studio's publish does) and for
-          # IIS's anonymous user. Without them IIS cannot read the synced files and answers 401 to every request.
-          foreach ($user in '', ',setAclUser=anonymousAuthenticationUser') {
-            & $msdeploy -verb:sync -source:setAcl `
-              "-dest:setAcl=${env:SITE_NAME},setAclAccess=ReadAndExecute$user,computerName=$computer,userName=${env:WEBDEPLOY_USERNAME},password=${env:WEBDEPLOY_PASSWORD},authType=Basic" `
-              -retryAttempts:3 -retryInterval:5000
-            if ($LASTEXITCODE -ne 0) { throw "msdeploy setAcl failed with exit code $LASTEXITCODE" }
-          }
-
       - name: Smoke test
         shell: pwsh
         run: |
