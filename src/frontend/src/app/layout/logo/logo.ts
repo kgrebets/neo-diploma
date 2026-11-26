@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 
-/** BuyKo logo: a supermarket trolley on the brand-green tile, no wordmark. The link around it carries the name. */
+/** Logo: a supermarket trolley on the brand-green tile, no wordmark or product name. */
 @Component({
   selector: 'app-logo',
   template: `

@@ -75,7 +75,7 @@ export class ProductPage {
     const title = inject(Title);
     effect(() => {
       if (this.product.hasValue()) {
-        title.setTitle(`${this.product.value().name} — BuyKo`);
+        title.setTitle(this.product.value().name);
       }
     });
   }

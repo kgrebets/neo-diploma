@@ -23,6 +23,7 @@ describe('App', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('form[role="search"]')).toBeTruthy();
     expect(root.querySelector('header')?.textContent).toContain('Увійти');
-    expect(root.querySelector('footer')?.textContent).toContain('BuyKo');
+    expect(root.querySelector('footer')?.textContent).toContain('Сервіс порівнює ціни');
+    expect(root.textContent).not.toContain('BuyKo');
   });
 });
